@@ -46,7 +46,7 @@ function resolveStackPath(rootDir: string, requested: string): string | null {
   return absolute;
 }
 
-function loadStackFile(file: string): Stack | null {
+export function loadStackFile(file: string): Stack | null {
   try {
     const parsed = parseStack(readFileSync(file, "utf8"));
     return parsed.ok ? parsed.value : null;
@@ -55,7 +55,7 @@ function loadStackFile(file: string): Stack | null {
   }
 }
 
-function listStacks(rootDir: string): { path: string; id: string; name: string; tagline: string; cards: number }[] {
+export function listStacks(rootDir: string): { path: string; id: string; name: string; tagline: string; cards: number }[] {
   const dir = examplesDir(rootDir);
   let files: string[] = [];
   try {
@@ -71,7 +71,7 @@ function listStacks(rootDir: string): { path: string; id: string; name: string; 
   return out;
 }
 
-function manifest(stack: Stack): Record<string, unknown> {
+export function manifestOf(stack: Stack): Record<string, unknown> {
   const tools = buildToolList(stack);
   const toolOf = (cardId: string) => tools.find((t) => t.cardId === cardId)?.name ?? null;
   const cards: CardSummary[] = stack.cards.map((card, index) => ({
@@ -95,7 +95,7 @@ function manifest(stack: Stack): Record<string, unknown> {
   };
 }
 
-function cardPage(stack: Stack, card: Card): string {
+export function cardPage(stack: Stack, card: Card): string {
   const tool = buildToolList(stack).find((t) => t.cardId === card.id)?.name ?? "(presentation only)";
   return [
     `# ${card.title}`,
@@ -133,11 +133,47 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   return chunks.length === 0 ? {} : JSON.parse(chunks.join(""));
 }
 
-function adaptersFor(rootDir: string, live: boolean): Adapters {
+export function adaptersFor(rootDir: string, live: boolean): Adapters {
   return {
     http: createHttpAdapter(),
     file: createFileAdapter(rootDir),
     llm: live ? (llmFromEnv(process.env) ?? createFixtureAdapter()) : createFixtureAdapter(),
+  };
+}
+
+/** The exact JSON body `POST /api/run` answers with — reused by the static exporter so the
+ *  snapshot can never drift from the live server. */
+export async function runResponse(
+  stack: Stack,
+  args: Record<string, unknown>,
+  adapters: Adapters,
+  until?: string,
+): Promise<Record<string, unknown>> {
+  const record = await runStack(stack, args, adapters, until === undefined ? {} : { until });
+  if (!record.ok) return { ok: false, code: record.code, message: record.message, hint: record.hint };
+  const failed = record.value.steps.find((s) => s.status === "failed");
+  return {
+    ok: true,
+    record: {
+      runId: record.value.runId,
+      stackId: record.value.stackId,
+      ms: record.value.ms,
+      tokens: record.value.tokens,
+      ok: record.value.ok,
+      steps: record.value.steps.map((s) => ({
+        card: s.cardId,
+        status: s.status,
+        ms: s.ms,
+        ...(s.outputs === undefined ? {} : { outputs: s.outputs }),
+        ...(s.code === undefined ? {} : { code: s.code }),
+        ...(s.message === undefined ? {} : { message: s.message }),
+        ...(s.hint === undefined ? {} : { hint: s.hint }),
+      })),
+    },
+    llm: adapters.llm.id,
+    ...(failed === undefined
+      ? { result: lastOutputs(record.value) }
+      : { error: { code: failed.code, message: failed.message, hint: failed.hint, card: failed.cardId } }),
   };
 }
 
@@ -165,7 +201,7 @@ export function createStudioServer(options: StudioOptions): Server {
         const stack = loadStackFile(file);
         if (!stack) return json(res, 422, { ok: false, code: "E_SCHEMA", message: `${path.basename(file)} does not validate` });
         if (url.pathname === "/api/stack") {
-          json(res, 200, manifest(stack));
+          json(res, 200, manifestOf(stack));
           return;
         }
         const cardId = url.searchParams.get("card") ?? "";
@@ -185,30 +221,7 @@ export function createStudioServer(options: StudioOptions): Server {
           return json(res, 404, { ok: false, code: "E_NOT_FOUND", message: `no card '${body.until}'` });
         }
         const adapters = adaptersFor(rootDir, live);
-        const record = await runStack(stack, body.args ?? {}, adapters, body.until === undefined ? {} : { until: body.until });
-        if (!record.ok) return json(res, 400, { ok: false, code: record.code, message: record.message, hint: record.hint });
-        const failed = record.value.steps.find((s) => s.status === "failed");
-        json(res, 200, {
-          ok: true,
-          record: {
-            runId: record.value.runId,
-            stackId: record.value.stackId,
-            ms: record.value.ms,
-            tokens: record.value.tokens,
-            ok: record.value.ok,
-            steps: record.value.steps.map((s) => ({
-              card: s.cardId,
-              status: s.status,
-              ms: s.ms,
-              ...(s.outputs === undefined ? {} : { outputs: s.outputs }),
-              ...(s.code === undefined ? {} : { code: s.code }),
-              ...(s.message === undefined ? {} : { message: s.message }),
-              ...(s.hint === undefined ? {} : { hint: s.hint }),
-            })),
-          },
-          llm: adapters.llm.id,
-          ...(failed === undefined ? { result: lastOutputs(record.value) } : { error: { code: failed.code, message: failed.message, hint: failed.hint, card: failed.cardId } }),
-        });
+        json(res, 200, await runResponse(stack, body.args ?? {}, adapters, body.until));
         return;
       }
 

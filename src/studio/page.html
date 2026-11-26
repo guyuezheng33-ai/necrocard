@@ -182,7 +182,26 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
+const BAKED = window.__NC_STATIC__ || null;
 const state = { stack: null, manifest: null, tab: "output", run: null, card: null, args: {} };
+
+function staticGET(url) {
+  if (url === "/api/stacks") return { stacks: BAKED.stacks };
+  if (url.startsWith("/api/stack?")) {
+    const p = new URLSearchParams(url.slice(url.indexOf("?") + 1)).get("path") || "";
+    return BAKED.manifests[p];
+  }
+  if (url.startsWith("/api/card?")) {
+    const q = new URLSearchParams(url.slice(url.indexOf("?") + 1));
+    return BAKED.cards[(q.get("path") || "") + "|" + (q.get("card") || "")] || { markdown: "_no such card_" };
+  }
+  return null;
+}
+
+function staticRun(body) {
+  const key = (body.path || "") + "|" + (body.until || "");
+  return BAKED.runs[key] || { ok: false, code: "E_STATIC", message: "this card was not baked into the snapshot" };
+}
 
 function setStatus(kind, text) {
   const el = $("status");
@@ -198,12 +217,17 @@ function el(tag, cls, text) {
 }
 
 async function getJSON(url) {
+  if (BAKED) {
+    const baked = staticGET(url);
+    if (baked) return baked;
+  }
   const res = await fetch(url);
   if (!res.ok) throw new Error(res.status + " " + res.statusText);
   return res.json();
 }
 
 async function postJSON(url, body) {
+  if (BAKED) return staticRun(body);
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   return res.json();
 }
@@ -229,7 +253,7 @@ async function loadStack(path) {
   for (const v of state.manifest.vars) if (v.default !== undefined) state.args[v.name] = v.default;
   renderVars();
   renderDeck();
-  setStatus("idle", "ready");
+  setStatus("idle", BAKED ? "snapshot" : "ready");
   setPanel();
 }
 
@@ -257,6 +281,7 @@ function renderVars() {
       input.type = v.type === "number" || v.type === "integer" ? "number" : "text";
     }
     if (state.args[v.name] !== undefined) input.value = state.args[v.name];
+    if (BAKED) { input.disabled = true; input.title = "frozen in the snapshot"; }
     input.addEventListener("change", () => {
       state.args[v.name] = v.type === "number" || v.type === "integer" ? Number(input.value) : input.value;
     });
@@ -468,6 +493,13 @@ for (const t of document.querySelectorAll(".tab")) {
 }
 $("runAll").addEventListener("click", runAll);
 $("stackSel").addEventListener("change", (e) => loadStack(e.target.value));
+
+if (BAKED) {
+  const hint = document.querySelector("footer .hint");
+  if (hint) {
+    hint.textContent = BAKED.meta.note + " · baked " + BAKED.meta.generatedAt + " · " + BAKED.meta.llm;
+  }
+}
 
 loadStacks().catch((e) => { setStatus("fail", "offline"); $("panel").textContent = String(e); });
 </script>

@@ -67,7 +67,7 @@ type Stack = {
 };
 
 type Field = {
-  name: string;                  // ^[a-z][a-z0-9_]{0,31}$
+  name: string;                  // ^[a-z][A-Za-z0-9_]{0,31}$（小写开头，允许 camelCase，与 schema.ts 一致）
   label: string;
   type: "string"|"number"|"integer"|"boolean"|"enum"|"date"|"object"|"array";
   desc?: string;
@@ -300,13 +300,16 @@ grid     8px
 
 ---
 
-## 12. 部署与可观测
+## 12. 交付形态与可观测
 
-- Vercel 免费层（Next.js），域名固定，**评审期（至 2027-01-29）保持在线**。
-- `/api/run` 为 edge route；LLM 走服务端超时保护；无 key 时自动 fixture。
-- 健康检查 `/api/health` 返回 `{ok, version, fixtures}`；外部 uptime 监控 5 分钟一次。
-- 埋点只记匿名事件（run 成功/失败码分布），无个人信息。
-- 视频作为主证据，URL 作为辅助——即便线上挂了，评委仍能凭视频与 repo 评分。
+**实际交付的形态（与本节最初的设想不同，以代码为准）**：一个 Node 本地服务 + 单文件页面，不是 Next.js。
+
+- `necrocard studio --port 4173` 起一个 `node:http` 服务，默认只 bind `127.0.0.1`，页面从 `src/studio/page.html` 读出并在浏览器渲染；页面没有任何外链（无字体 CDN、无分析脚本、无第三方 JS），断网也能用。
+- 端点是 `GET /`、`GET /api/stacks`、`GET /api/stack?path=`、`GET /api/card?path=&card=`、`POST /api/run`。`path` 被限制在 `examples/*.json`，请求体上限 64 KB，防止把本地服务变成任意文件读取或内存放大器。
+- 运行不依赖密钥：没有 `OPENAI_API_KEY` 时 `compose` 走确定性 fixture，输出可复现；有 key 时同一份栈换 provider 即可。
+- **评审期做法**：hackathon 项目是本地 dev tool，MCP server 本身无法托管成公网服务（它要跑在评委自己的客户端进程里）。因此线上可访问的是一份**静态快照页**（`npm run demo:export` 生成的 `demo/index.html`，把两个示例栈的真实运行结果烘进去，零依赖、可直接放到任意静态托管），真正的可执行演示在 README 的 quickstart 与 3 分钟视频里。
+- 视频作为主证据，仓库与快照页作为辅助。
+
 
 ---
 
@@ -329,3 +332,19 @@ grid     8px
 | 视觉工时被功能吃掉 | D5 结束仍无 12 态 | D6 全天只做设计，砍 P2 模板市场 |
 | 第二个示例栈做不完 | D4 中午未跑通 | 只留 A 栈，把 B 栈降级为 README 里的静态说明 |
 | 评审期掉线 | 上线 48h 内出现 5xx | 加静态快照页 + 视频为主证据 |
+
+---
+
+## 15. 实现后的偏差记录（写给自己，也写给评委）
+
+规格不是预言。以下是实现过程中与本文档不一致、并以代码为准的条目：
+
+| 项 | 规格原文 | 实际 | 原因 |
+|---|---|---|---|
+| 字段名 | `^[a-z][a-z0-9_]{0,31}$` | `^[a-z][A-Za-z0-9_]{0,31}$` | 示例栈要用 `revenueYoY`、`dryCount` 这类 camelCase；下划线命名对从 XBRL/CSV 直接取值不友好 |
+| `render` | 声明 outputs 才报 `E_RENDER_NOT_SINK` | 该错误码在 `validateCard` 阶段已不可达 | `render` 一旦声明 outputs 会先被 `E_SCHEMA` 拦下；错误码保留在类型里，不删，避免破坏既有调用方 |
+| 渲染格式 | 只做 markdown 模板 | 增加 `format` 白名单过滤 `money/pct/fixed/int/num` | 真跑出 `478834000000` 之后才明白"数字要可读"是产品问题不是排版问题 |
+| Studio | 未在规格中 | 新增 `src/studio/*` 与 `studio` 子命令 | 规格里的"12 态 UI"需要落地；单文件页面比 Next.js 更符合"零依赖、可离线" |
+| 部署 | Vercel + Next.js | 本地服务 + 静态快照页 | MCP server 必须跑在评委本地进程里，托管没有意义；见第 12 节 |
+| hooks/agents/powers | 计划使用 | 未使用 | 开发机没有 Kiro IDE；不写没跑过的配置，见 `docs/kiro-log.md` |
+
