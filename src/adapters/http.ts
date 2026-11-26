@@ -3,6 +3,16 @@ import type { FetchResult, HttpAdapter } from "../core/engine.js";
 
 const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|169\.254\.|::1)/;
 
+/** Status codes get a hint that names the actual suspect, not a shrug. */
+const HINTS: Record<number, string> = {
+  401: "the endpoint wants credentials; a public data card cannot send secrets",
+  403: "the host refused this client; some public APIs require a descriptive User-Agent",
+  404: "the path does not exist — check the identifier the card put in it (a CIK, a ticker, an id)",
+  429: "rate limited; space the calls out or cache the fetch card's output",
+  500: "upstream fault, not yours; retry once before changing the stack",
+  503: "upstream unavailable; retry once before changing the stack",
+};
+
 /**
  * Allowlist-only HTTP. No redirects are followed (a redirect is exactly how SSRF
  * escapes an allowlist), only https, and a hard timeout/size cap.
@@ -48,7 +58,7 @@ export function createHttpAdapter(fetchImpl: typeof fetch = fetch): HttpAdapter 
         }
         if (!response.ok) {
           return fail("E_UPSTREAM", `upstream returned ${response.status} ${response.statusText}`, {
-            hint: "check the path, or the API may need a User-Agent header",
+            hint: HINTS[response.status] ?? "check the path and the identifier the card built it from",
           });
         }
         const buffer = await response.arrayBuffer();

@@ -14,6 +14,12 @@ the agent era. Not affiliated with, endorsed by, or containing assets from Apple
                  pure IO              pure maths                  the only LLM            presentation
 ```
 
+![The studio, mid-run: four cards, live SEC data, the printed note](docs/img/studio.png)
+
+Real run, nothing mocked: Apple's CIK went in, SEC EDGAR answered, the map card did the arithmetic,
+the model wrote three paragraphs that may only cite what the map card produced, and the render card
+printed it. 501 ms, 71 tokens.
+
 ## Why this exists
 
 Most "AI tool" builders hand a model a blank cheque: arbitrary code, arbitrary network, arbitrary
