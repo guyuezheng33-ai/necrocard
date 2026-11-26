@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NecroCard — a stack of cards, each one a tool</title>
+<style>
+  :root {
+    --ink: #0B0B0B;
+    --paper: #F4F0E6;
+    --accent: #B6461E;
+    --rule: 2px;
+  }
+  * { box-sizing: border-box; border-radius: 0 !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: none;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    overflow: hidden;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    border-bottom: var(--rule) solid var(--ink);
+    background: var(--paper);
+  }
+  .bar.bottom { border-bottom: 0; border-top: var(--rule) solid var(--ink); }
+  .brand {
+    font-family: "Silkscreen", "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 20px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .brand .dot { display: inline-block; width: 8px; height: 8px; background: var(--accent); margin-left: 8px; vertical-align: 2px; }
+  .tag { text-transform: uppercase; letter-spacing: 1.5px; font-size: 10px; opacity: .7; }
+  .spacer { flex: 1; }
+  select, input, button {
+    font: inherit;
+    color: var(--ink);
+    background: var(--paper);
+    border: var(--rule) solid var(--ink);
+    padding: 5px 8px;
+  }
+  button { text-transform: uppercase; letter-spacing: 1.2px; cursor: pointer; }
+  button:hover { background: var(--ink); color: var(--paper); }
+  button:active { transform: translate(1px, 1px); }
+  button.primary { background: var(--ink); color: var(--paper); }
+  button.primary:hover { background: var(--accent); border-color: var(--accent); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .status { text-transform: uppercase; letter-spacing: 1.5px; font-size: 11px; padding: 4px 8px; border: var(--rule) solid var(--ink); }
+  .status.ok { border-color: var(--ink); }
+  .status.fail { border-color: var(--accent); color: var(--accent); }
+  .status.run { background: var(--ink); color: var(--paper); animation: blink 1s steps(4) infinite; }
+  @keyframes blink { 50% { background: var(--accent); } }
+
+  main { display: grid; grid-template-columns: 1fr 420px; min-height: 0; }
+
+  .deck {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px 20px;
+    overflow: auto;
+    background-image: repeating-linear-gradient(0deg, rgba(11,11,11,.06) 0 1px, transparent 1px 22px);
+  }
+  .stack-head { display: flex; align-items: flex-end; gap: 14px; border-bottom: var(--rule) solid var(--ink); padding-bottom: 10px; }
+  .stack-head .name { font-family: "Silkscreen", "IBM Plex Mono", monospace; font-size: 26px; letter-spacing: 1px; text-transform: uppercase; }
+  .stack-head .line { font-size: 11px; opacity: .75; letter-spacing: .5px; margin-bottom: 4px; }
+  .grid { display: grid; grid-auto-rows: 226px; align-content: start; gap: 12px; }
+  .card {
+    grid-column: span 1;
+    grid-row: span 1;
+    border: var(--rule) solid var(--ink);
+    background: var(--paper);
+    box-shadow: 2px 2px 0 var(--ink);
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    padding: 0;
+    min-height: 132px;
+  }
+  .card:hover { background: #EFE9DA; }
+  .card .strip {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: var(--rule) solid var(--ink);
+    padding: 4px 8px;
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  }
+  .card .kind { font-weight: 700; }
+  .card .body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .card .title { font-size: 17px; letter-spacing: .4px; line-height: 1.25; }
+  .card .tool { font-size: 10px; opacity: .72; overflow-wrap: anywhere; }
+  .card .desc { font-size: 11px; opacity: .85; line-height: 1.5; }
+  .card .io { font-size: 10px; opacity: .8; margin-top: auto; letter-spacing: .5px; }
+  .card .io span { display: block; }
+  .card .io .lbl { opacity: .55; }
+  .card.render { box-shadow: 2px 2px 0 var(--accent); }
+  .card.render .kind { color: var(--accent); }
+  .card[data-state="ok"] { box-shadow: 2px 2px 0 var(--ink), inset 0 -6px 0 var(--ink); }
+  .card[data-state="failed"] { border-color: var(--accent); box-shadow: 2px 2px 0 var(--accent), inset 0 -6px 0 var(--accent); }
+  .card[data-state="skipped"] { opacity: .55; border-style: dashed; box-shadow: none; }
+  .card[data-state="running"] { animation: pulse .8s steps(4) infinite; }
+  @keyframes pulse { 50% { box-shadow: 2px 2px 0 var(--accent); } }
+
+  .inspector {
+    border-left: var(--rule) solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .tabs { display: flex; border-bottom: var(--rule) solid var(--ink); }
+  .tab { flex: 1; border: 0; border-right: 1px solid var(--ink); padding: 7px 6px; font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; background: transparent; }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+  .tab:last-child { border-right: 0; }
+  .panel { padding: 12px; overflow: auto; flex: 1; min-height: 0; }
+  .panel pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+  .panel h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; }
+  .vars { display: grid; gap: 8px; padding: 12px; border-bottom: var(--rule) solid var(--ink); }
+  .var { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; }
+  .var label { font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; }
+  .log { display: grid; gap: 4px; }
+  .step { display: grid; grid-template-columns: 60px 1fr auto; gap: 8px; padding: 4px 6px; border: 1px solid var(--ink); font-size: 11px; }
+  .step.failed { border-color: var(--accent); color: var(--accent); }
+  .step.skipped { border-style: dashed; opacity: .7; }
+  .err { border: var(--rule) solid var(--accent); color: var(--accent); padding: 10px; margin-bottom: 10px; }
+  .err b { display: block; letter-spacing: 1.4px; }
+  .foot { display: flex; gap: 18px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+  .hint { font-size: 10px; opacity: .65; }
+  .print { border: var(--rule) solid var(--ink); padding: 16px 18px; background: var(--paper); box-shadow: 2px 2px 0 var(--ink); }
+  .print h2 { margin: 0 0 10px; font-family: "Silkscreen", "IBM Plex Mono", monospace; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
+  .print h4 { margin: 14px 0 4px; font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; opacity: .7; }
+  .print table { border-collapse: collapse; width: 100%; margin: 8px 0 4px; font-size: 12px; }
+  .print th, .print td { border: 1px solid var(--ink); padding: 4px 8px; text-align: left; }
+  .print th { background: var(--ink); color: var(--paper); font-weight: 400; letter-spacing: 1px; text-transform: uppercase; font-size: 10px; }
+  .print li { margin: 2px 0 2px 16px; }
+  .print p { margin: 4px 0; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 1fr 320px; }
+    .inspector { border-left: 0; border-top: var(--rule) solid var(--ink); }
+  }
+</style>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">NecroCard<span class="dot"></span></div>
+    <div class="tag">a stack of cards · each one a tool</div>
+    <div class="spacer"></div>
+    <select id="stackSel" aria-label="stack"></select>
+    <button id="runAll" class="primary">Run stack</button>
+    <div id="status" class="status">idle</div>
+  </header>
+
+  <main>
+    <section class="deck" id="deck" aria-label="cards"></section>
+    <aside class="inspector">
+      <div class="vars" id="vars"></div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="output" aria-selected="true">Output</button>
+        <button class="tab" role="tab" data-tab="log" aria-selected="false">Run log</button>
+        <button class="tab" role="tab" data-tab="page" aria-selected="false">Card page</button>
+      </div>
+      <div class="panel" id="panel"></div>
+    </aside>
+  </main>
+
+  <footer class="bar bottom">
+    <div class="foot" id="foot">
+      <span id="fRun">run —</span><span id="fMs">— ms</span><span id="fTok">— tokens</span><span id="fLlm">llm —</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="hint">click a card to run it · cards downstream of it are skipped</div>
+  </footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { stack: null, manifest: null, tab: "output", run: null, card: null, args: {} };
+
+function setStatus(kind, text) {
+  const el = $("status");
+  el.className = "status " + kind;
+  el.textContent = text;
+}
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+async function getJSON(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(res.status + " " + res.statusText);
+  return res.json();
+}
+
+async function postJSON(url, body) {
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  return res.json();
+}
+
+async function loadStacks() {
+  const data = await getJSON("/api/stacks");
+  const sel = $("stackSel");
+  sel.innerHTML = "";
+  for (const s of data.stacks) {
+    const opt = document.createElement("option");
+    opt.value = s.path;
+    opt.textContent = s.name + " · " + s.cards + " cards";
+    sel.appendChild(opt);
+  }
+  if (data.stacks.length === 0) { setStatus("fail", "no stacks"); return; }
+  await loadStack(data.stacks[0].path);
+}
+
+async function loadStack(path) {
+  state.stack = path;
+  state.manifest = await getJSON("/api/stack?path=" + encodeURIComponent(path));
+  state.args = {};
+  for (const v of state.manifest.vars) if (v.default !== undefined) state.args[v.name] = v.default;
+  renderVars();
+  renderDeck();
+  setStatus("idle", "ready");
+  setPanel();
+}
+
+function renderVars() {
+  const box = $("vars");
+  box.innerHTML = "";
+  const vars = state.manifest.vars;
+  if (vars.length === 0) {
+    box.appendChild(el("div", "hint", "this stack takes no arguments"));
+    return;
+  }
+  for (const v of vars) {
+    const row = el("div", "var");
+    row.appendChild(el("label", "", v.name));
+    let input;
+    if (v.enum && v.enum.length) {
+      input = document.createElement("select");
+      for (const option of v.enum) {
+        const o = document.createElement("option");
+        o.value = option; o.textContent = option;
+        input.appendChild(o);
+      }
+    } else {
+      input = document.createElement("input");
+      input.type = v.type === "number" || v.type === "integer" ? "number" : "text";
+    }
+    if (state.args[v.name] !== undefined) input.value = state.args[v.name];
+    input.addEventListener("change", () => {
+      state.args[v.name] = v.type === "number" || v.type === "integer" ? Number(input.value) : input.value;
+    });
+    row.appendChild(input);
+    box.appendChild(row);
+  }
+}
+
+function renderDeck() {
+  const deck = $("deck");
+  deck.innerHTML = "";
+  const head = el("div", "stack-head");
+  head.appendChild(el("div", "name", state.manifest.name));
+  head.appendChild(el("div", "line", state.manifest.tagline + " · " + state.manifest.cards.length + " cards · " + state.manifest.tools.length + " tools"));
+  deck.appendChild(head);
+  const grid = el("div", "grid");
+  const total = state.manifest.cards.length;
+  const cols = total <= 1 ? 1 : total <= 4 ? 2 : total <= 9 ? 3 : 4;
+  grid.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
+  grid.style.gridAutoRows = (total <= 2 ? "300px" : "226px");
+  deck.appendChild(grid);
+  const cards = state.manifest.cards;
+  for (const c of cards) {
+    const b = document.createElement("button");
+    b.className = "card" + (c.kind === "render" ? " render" : "");
+    b.dataset.card = c.id;
+    const strip = el("div", "strip");
+    strip.appendChild(el("span", "kind", c.kind));
+    strip.appendChild(el("span", "", "card " + String(c.index).padStart(2, "0")));
+    b.appendChild(strip);
+    const body = el("div", "body");
+    body.appendChild(el("div", "title", c.title));
+    body.appendChild(el("div", "tool", c.tool || "presentation only"));
+    body.appendChild(el("div", "desc", c.desc));
+    const io = el("div", "io");
+    const inLine = el("span", "");
+    inLine.appendChild(el("span", "lbl", "IN  "));
+    inLine.appendChild(el("span", "", c.inputs.length ? c.inputs.map((i) => i.name).join(" · ") : "none"));
+    const outLine = el("span", "");
+    outLine.appendChild(el("span", "lbl", "OUT "));
+    outLine.appendChild(el("span", "", c.outputs.length ? c.outputs.map((o) => o.name).join(" · ") : "presentation"));
+    io.appendChild(inLine);
+    io.appendChild(outLine);
+    body.appendChild(io);
+    b.appendChild(body);
+    b.addEventListener("click", () => runCard(c.id));
+    grid.appendChild(b);
+  }
+
+}
+
+function paintSteps(run) {
+  for (const step of run.steps) {
+    const card = document.querySelector('.card[data-card="' + step.card + '"]');
+    if (card) card.dataset.state = step.status;
+  }
+}
+
+async function runCard(cardId) {
+  const deck = $("deck");
+  for (const c of deck.querySelectorAll(".card")) c.dataset.state = "";
+  setStatus("run", "running " + cardId);
+  const res = await postJSON("/api/run", { path: state.stack, args: state.args, until: cardId });
+  state.card = cardId;
+  if (!res.ok) {
+    setStatus("fail", res.code);
+    state.run = null;
+    showError(res);
+    return;
+  }
+  state.run = res.record;
+  paintSteps(res.record);
+  setStatus(res.record.ok ? "ok" : "fail", res.record.ok ? "ok" : "failed");
+  updateFoot(res.record, res.llm);
+  state.tab = "output";
+  setPanel();
+}
+
+async function runAll() {
+  const deck = $("deck");
+  for (const c of deck.querySelectorAll(".card")) c.dataset.state = "";
+  setStatus("run", "running stack");
+  const res = await postJSON("/api/run", { path: state.stack, args: state.args });
+  state.card = null;
+  if (!res.ok) {
+    setStatus("fail", res.code);
+    state.run = null;
+    showError(res);
+    return;
+  }
+  state.run = res.record;
+  paintSteps(res.record);
+  setStatus(res.record.ok ? "ok" : "fail", res.record.ok ? "ok" : "failed");
+  updateFoot(res.record, res.llm);
+  state.tab = "output";
+  setPanel();
+}
+
+function updateFoot(run, llm) {
+  $("fRun").textContent = "run " + String(run.runId).slice(0, 8);
+  $("fMs").textContent = run.ms + " ms";
+  $("fTok").textContent = run.tokens + " tokens";
+  $("fLlm").textContent = "llm " + (llm || run.model || "—");
+}
+
+function showError(err) {
+  const panel = $("panel");
+  panel.innerHTML = "";
+  const box = el("div", "err");
+  box.appendChild(el("b", "", err.code || "error"));
+  box.appendChild(el("div", "", err.message || ""));
+  if (err.hint) box.appendChild(el("div", "hint", "→ " + err.hint));
+  panel.appendChild(box);
+}
+
+function outputOf(run, cardId) {
+  const wanted = cardId || (run.steps.length ? run.steps[run.steps.length - 1].card : null);
+  for (let i = run.steps.length - 1; i >= 0; i -= 1) {
+    const s = run.steps[i];
+    if (s.status === "ok" && s.card === wanted) return s.outputs;
+  }
+  for (let i = run.steps.length - 1; i >= 0; i -= 1) {
+    if (run.steps[i].outputs) return run.steps[i].outputs;
+  }
+  return {};
+}
+
+/** Minimal renderer for the markdown our render cards emit: headings, tables, bullets. */
+function printed(md) {
+  const box = el("div", "print");
+  let table = null;
+  for (const raw of md.split("\n")) {
+    const line = raw.replace(/\s+$/g, "");
+    if (line === "") { table = null; continue; }
+    if (/^\|/.test(line)) {
+      const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+      if (cells.every((c) => /^-{3,}$/.test(c) || c === "")) continue;
+      if (!table) {
+        table = document.createElement("table");
+        const head = document.createElement("tr");
+        for (const c of cells) head.appendChild(el("th", "", c));
+        table.appendChild(head);
+        box.appendChild(table);
+      } else {
+        const row = document.createElement("tr");
+        for (const c of cells) row.appendChild(el("td", "", c));
+        table.appendChild(row);
+      }
+      continue;
+    }
+    table = null;
+    if (/^## /.test(line)) box.appendChild(el("h2", "", line.slice(3)));
+    else if (/^### /.test(line)) box.appendChild(el("h4", "", line.slice(4)));
+    else if (/^- /.test(line)) { const li = el("li", "", line.slice(2)); box.appendChild(li); }
+    else box.appendChild(el("p", "", line));
+  }
+  return box;
+}
+
+function setPanel() {
+  const panel = $("panel");
+  panel.innerHTML = "";
+  for (const t of document.querySelectorAll(".tab")) t.setAttribute("aria-selected", String(t.dataset.tab === state.tab));
+
+  if (state.tab === "log") {
+    if (!state.run) { panel.appendChild(el("div", "hint", "run a card to see its log")); return; }
+    const log = el("div", "log");
+    for (const s of state.run.steps) {
+      const row = el("div", "step " + s.status);
+      row.appendChild(el("span", "", s.status));
+      row.appendChild(el("span", "", s.card));
+      row.appendChild(el("span", "", s.status === "ok" ? s.ms + "ms" : (s.code || "")));
+      log.appendChild(row);
+      if (s.message) log.appendChild(el("div", "hint", s.message));
+    }
+    panel.appendChild(log);
+    return;
+  }
+
+  if (state.tab === "page") {
+    panel.appendChild(el("div", "hint", "loading card page…"));
+    const cardId = state.card || (state.manifest.cards[0] && state.manifest.cards[0].id);
+    getJSON("/api/card?path=" + encodeURIComponent(state.stack) + "&card=" + encodeURIComponent(cardId))
+      .then((data) => { panel.innerHTML = ""; const pre = document.createElement("pre"); pre.textContent = data.markdown; panel.appendChild(pre); })
+      .catch(() => { panel.innerHTML = ""; panel.appendChild(el("div", "hint", "no card page")); });
+    return;
+  }
+
+  if (!state.run) {
+    panel.appendChild(el("div", "hint", "click a card, or run the whole stack"));
+    const intro = el("div", "hint");
+    intro.textContent = state.manifest ? state.manifest.tagline : "";
+    panel.appendChild(intro);
+    return;
+  }
+  const out = outputOf(state.run, state.card);
+  if (out && typeof out.markdown === "string") {
+    panel.appendChild(printed(out.markdown));
+    return;
+  }
+  const pre = document.createElement("pre");
+  pre.textContent = JSON.stringify(out, null, 2);
+  panel.appendChild(pre);
+}
+
+
+for (const t of document.querySelectorAll(".tab")) {
+  t.addEventListener("click", () => { state.tab = t.dataset.tab; setPanel(); });
+}
+$("runAll").addEventListener("click", runAll);
+$("stackSel").addEventListener("change", (e) => loadStack(e.target.value));
+
+loadStacks().catch((e) => { setStatus("fail", "offline"); $("panel").textContent = String(e); });
+</script>
+</body>
+</html>

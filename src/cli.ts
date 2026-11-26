@@ -118,7 +118,18 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.error("necrocard commands: validate | schema | run | serve   [--stack <path>] [--card <id>] [--set k=v] [--live]");
+  if (command === "studio") {
+    const { startStudio } = await import("./studio/server.js");
+    const port = Number(flag("port", "4173"));
+    const server = await startStudio({ rootDir, live: has("live"), port });
+    console.error(`necrocard: studio on http://127.0.0.1:${port} (llm=${has("live") ? "env" : "fixture"})`);
+    const close = () => server.close(() => process.exit(0));
+    process.on("SIGINT", close);
+    process.on("SIGTERM", close);
+    return;
+  }
+
+  console.error("necrocard commands: validate | schema | run | serve | studio   [--stack <path>] [--card <id>] [--set k=v] [--live] [--port <n>]");
   process.exit(2);
 }
 
