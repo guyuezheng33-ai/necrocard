@@ -1,0 +1,33 @@
+{
+  "name": "necrocard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One card = one MCP tool. A revival of the 1987 card-stack authoring model for the agent era.",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:pbt": "vitest run tests/property",
+    "lint": "eslint src tests",
+    "mcp": "tsx src/cli.ts serve",
+    "demo": "tsx src/cli.ts run",
+    "schema:dump": "tsx src/cli.ts schema"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.19.0",
+    "ajv": "^8.17.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.15.0",
+    "fast-check": "^3.23.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.16.0",
+    "vitest": "^2.1.5"
+  }
+}
