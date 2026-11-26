@@ -1,0 +1,35 @@
+NecroCard — NOTICE
+
+1. Originality
+   All source code, specification text, example stacks, prose and visual design in this repository
+   were created during the Kiroween 2026 submission period (starting 2026-11-26). No code, data or
+   assets from a prior project are reused.
+
+2. No affiliation
+   NecroCard is a revival of a general authoring *pattern*: a stack of cards in which each card is a
+   small unit of work. It is not affiliated with, endorsed by, sponsored by, or licensed by Apple Inc.
+   The names "HyperCard", "Apple" and any related marks are the property of their respective owners
+   and do not appear in the product UI, the video, or the submission materials.
+   No original stack files, icons, sounds, fonts or artwork from that era are included or imitated
+   pixel-for-pixel. Every drawn element here is generated from three colours by this repository's own
+   CSS.
+
+3. Fonts
+   If the display typeface is bundled at build time it is Silkscreen and IBM Plex Mono, both licensed
+   under the SIL Open Font License 1.1. They are not committed to this repository; the layout falls
+   back to system monospace so the project builds without them.
+
+4. Third-party services
+   The example stack `filings-grimoire` calls the public SEC EDGAR XBRL API (`data.sec.gov`) with a
+   descriptive User-Agent, within SEC's published access guidance. Response data remains the property
+   of the United States Securities and Exchange Commission and is used here only as a demonstration.
+   No API keys, no personal data and no proprietary datasets are stored in this repository.
+
+5. Model providers
+   `compose` cards talk to any OpenAI-compatible endpoint configured through environment variables.
+   When no key is present the deterministic fixture adapter is used instead, so tests and demos are
+   reproducible offline and never send data anywhere.
+
+6. Audio and music
+   The demo video contains no third-party music, no copyrighted sound effects and no trademarked
+   logos. Narration is original.

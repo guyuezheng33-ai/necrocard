@@ -1,0 +1,131 @@
+# NecroCard
+
+**One card = one MCP tool.** Write a stack of declarative cards; every card becomes a tool an
+agent can call. Data flows along explicit links, a language model appears only on the card that
+needs judgement, and the last card prints the result as a 1-bit page.
+
+A revival of the 1987 card-stack authoring model — the *thinking pattern*, not the artwork — for
+the agent era. Not affiliated with, endorsed by, or containing assets from Apple or HyperCard.
+
+```
+            ┌─────────────┐   data   ┌─────────────┐  numbers  ┌─────────────┐  prose  ┌─────────────┐
+  agent ──▶ │  fetch card │ ───────▶ │   map card  │ ────────▶ │ compose card│ ──────▶ │ render card │
+            └─────────────┘          └─────────────┘           └─────────────┘         └─────────────┘
+                 pure IO              pure maths                  the only LLM            presentation
+```
+
+## Why this exists
+
+Most "AI tool" builders hand a model a blank cheque: arbitrary code, arbitrary network, arbitrary
+output. NecroCard does the opposite. Four card kinds, a closed declarative pipeline, every function
+total (errors are values, never exceptions), every run recorded and replayable. A non-developer can
+author a tool; an agent can call it without guessing; a reviewer can read it in one sitting.
+
+## Quick start
+
+```bash
+npm install
+npm test                 # 103 unit / property / integration checks
+npm run demo -- --stack examples/filings-grimoire.stack.json      # live SEC EDGAR, real numbers
+npm run demo -- --stack examples/greenhouse-ward.stack.json       # bundled CSV, no network
+```
+
+Expected output of the greenhouse stack (deterministic, fixture LLM):
+
+```
+run 6f0c… on greenhouse-ward (73ms, llm=fixture/deterministic)
+  ok      read-plot            30ms
+  ok      find-dry-beds         5ms
+  ok      prescribe-round       9ms
+  ok      print-round           0ms
+```
+
+## Use it from an agent (MCP)
+
+```bash
+npx tsx src/cli.ts serve --stack examples/greenhouse-ward.stack.json   # stdio MCP server
+```
+
+Kiro / any MCP client config (`.kiro/settings/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "necrocard-ward": {
+      "command": "npx",
+      "args": ["tsx", "src/cli.ts", "serve", "--stack", "examples/greenhouse-ward.stack.json"],
+      "cwd": "<this repo>"
+    }
+  }
+}
+```
+
+The server exposes two faces:
+
+- **tools** — one per tool-shaped card (`greenhouse_ward__find_the_thirsty_beds`, …) plus
+  `necrocard_manifest`, which enumerates every card and the recommended first call.
+- **resources** — `necrocard://<stack>/<card>` returns a markdown page for that card: inputs,
+  outputs, an example call, and what it depends on.
+
+Calling a card also runs everything it depends on, so an agent can ask for the last card and get
+the whole chain. Errors come back as `{ code, message, hint, card }`, never as a stack trace.
+
+## The four card kinds
+
+| kind | does | guarantees |
+| --- | --- | --- |
+| `fetch` | HTTP GET/POST or a local `file:data/...` read | host allowlist, https only, 15 s timeout, 8 MB cap, no cross-host redirects |
+| `map` | `select` pipelines (`pick/filter/sort/take/pluck/flat/count`) + `assign` arithmetic over 16 whitelisted functions | no JS, no `eval`, total functions, 4-decimal rounding |
+| `compose` | one model call, validated against `outputSchema`, retried | schema-checked, token-budgeted, deterministic under a fixture model |
+| `render` | markdown/metric card | presentation sink: it can never feed another card |
+
+A stack is a JSON file: `vars` (stack-level parameters), `cards`, `links` (`card.output → card.input`),
+`allowHosts`, `theme`. `necrocard validate` checks structure, links, cycles, output declarations and
+assign references before anything runs.
+
+## What is in the box
+
+```
+src/core/      errors, types, canonical JSON, slug, schema projection, DSL, stack, engine
+src/adapters/  http (allowlisted), file (sandboxed), llm (OpenAI-compatible + deterministic fixture)
+src/mcp/       tool + resource server
+src/cli.ts     validate | schema | run | serve
+examples/      filings-grimoire (SEC EDGAR) · greenhouse-ward (CSV)
+.kiro/         specs (requirements/design/tasks) + steering (design system, MCP contract, test policy)
+tests/         unit · property (23 properties) · integration (in-memory + real stdio MCP)
+docs/          judge Q&A, Kiro usage log, property-test findings
+```
+
+## Kiro usage (the 20% that is fully controllable)
+
+| Requirement | Where |
+| --- | --- |
+| Spec-driven development | `.kiro/specs/necrocard/{requirements,design,tasks}.md` — 34 EARS requirements, 60 tasks |
+| Steering | `.kiro/steering/{design-system-1bit,mcp-contract,test-policy}.md` |
+| MCP | `src/mcp/server.ts`, `necrocard serve --stdio`, tools **and** resources |
+| Property-based testing | `tests/property/*` (23 properties), findings in `docs/pbt-findings.md` |
+| Custom agents / hooks / powers | `.kiro/agents`, `.kiro/hooks` — generated by Kiro, logged in `docs/kiro-log.md` |
+| CLI + IDE entry points | `necrocard validate/schema/run/serve` and the same server inside Kiro |
+
+## Design system (1-bit, hard constraint)
+
+`ink #0B0B0B` · `paper #F4F0E6` · `accent #B6461E`. No anti-aliased greys, no radius, 2 px shadows
+without blur, animation only in `steps(4)`. Type: Silkscreen (display) + IBM Plex Mono (body), both
+OFL. Everything is drawn from the same three colours, which is why the UI reads as a printed card
+rather than a web page. Contrast is ≥ 4.5:1 in all states.
+
+## Tests
+
+```
+102 passed · unit 71 · property 23 · integration 9 (including a real stdio MCP roundtrip)
+```
+
+Property tests earn their keep: they found four real defects during development — a map card that
+could not see its own inputs, CSV cells silently losing whitespace, a token budget checked only
+after the model had been paid for, and MCP calls silently dropping undeclared arguments. All four
+are fixed and pinned by regression tests. Details in `docs/pbt-findings.md`.
+
+## Licence
+
+MIT. Fonts are used under the SIL Open Font License; no third-party artwork, audio or stack files
+are included.
