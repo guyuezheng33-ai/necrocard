@@ -132,6 +132,11 @@ assumption is the bug.
 TypeScript · Node 22 · `@modelcontextprotocol/sdk` · AJV · fast-check · Vitest · tsx · `node:http`
 (no framework) · SEC EDGAR XBRL API · one single-file HTML page · Silkscreen + IBM Plex Mono (OFL)
 
+## Gallery image
+
+`docs/img/poster.jpg` (1600×900) — 1-bit poster, sharp corners, hard offset shadow, no gradients.
+Use it as the Devpost thumbnail and the video's first frame if you want a still opener.
+
 ## Try it out
 
 - Repository: `<GitHub URL>` (MIT, `.kiro/` committed, About shows the licence)

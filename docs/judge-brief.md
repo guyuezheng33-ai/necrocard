@@ -4,9 +4,13 @@ Three commands reproduce everything:
 
 ```bash
 npm install
-npm test                                                        # 102 checks, ~3 s
+npm test                                                        # 103 checks, ~4 s
 npm run demo -- --stack examples/filings-grimoire.stack.json     # live SEC EDGAR, real revenue
+npm run studio                                                   # browser UI, http://127.0.0.1:4173
 ```
+
+If you would rather not install anything, open `demo/index.html`: the same page with the runs baked
+in, footer stating when they were generated and that the inputs are frozen.
 
 ## Twelve questions, twenty seconds each
 
@@ -54,9 +58,11 @@ fixed clock and fixture model the same inputs produce identical step outputs —
 Spec first: 34 EARS requirements → design → 60 tasks, all in `.kiro/specs/necrocard/`. Three steering
 documents (design system, MCP contract, test policy) were constraints the code had to satisfy, not
 decoration. The MCP server is built with the official SDK and tested over real stdio. Property tests
-were run continuously; their findings are in `docs/pbt-findings.md`, including the four defects they
-caught (a map card blind to its own inputs; CSV cells losing whitespace; a budget checked after the
-model was already paid; MCP calls silently ignoring undeclared arguments).
+were run continuously; their findings are in `docs/pbt-findings.md`, including the six defects they
+caught: a map card blind to its own inputs; a DSL call that forced every argument to a number; CSV
+cells losing whitespace; a budget checked after the model was already paid; MCP calls silently
+ignoring undeclared arguments; and paths like `a..b` parsed as valid. Two of those six would have
+broken any realistic stack.
 
 **10. Does it hold up as a product?**
 Two complete stacks ship and run: financial filings → analyst note, and sensor CSV → duty slip. Both
@@ -79,3 +85,7 @@ cheap.
 - Don't claim the renderer is a UI framework. It prints cards; it does not lay out arbitrary pages.
 - Don't claim the LLM is optional in general. It is optional *per stack*: a stack with no `compose`
   card never calls a model, which is exactly why the demo can run offline.
+- **Don't claim Kiro features this repository does not contain.** There are spec, steering and
+  task files; there are no hooks, custom agents or powers, because the build machine had no Kiro
+  IDE. `docs/kiro-log.md` and `design.md` §15 say so. A judge who reads them will find the same
+  story the video tells.
