@@ -1,0 +1,379 @@
+{
+  "schemaVersion": "0.1",
+  "id": "greenhouse-ward",
+  "name": "Greenhouse Ward",
+  "tagline": "Read the plot, find the thirsty beds, prescribe tonight's round.",
+  "theme": {
+    "ink": "#0B0B0B",
+    "paper": "#F4F0E6",
+    "accent": "#B6461E"
+  },
+  "allowHosts": [],
+  "vars": [
+    {
+      "name": "threshold",
+      "label": "Dry threshold (% moisture)",
+      "type": "number",
+      "desc": "Beds below this moisture are flagged.",
+      "required": true,
+      "default": 22,
+      "min": 5,
+      "max": 60
+    },
+    {
+      "name": "crop",
+      "label": "Crop",
+      "type": "enum",
+      "desc": "Drives the watering advice.",
+      "required": true,
+      "enum": [
+        "tomato",
+        "lettuce",
+        "strawberry"
+      ],
+      "default": "tomato"
+    }
+  ],
+  "cards": [
+    {
+      "id": "read-plot",
+      "title": "Read the Plot",
+      "desc": "Load the nightly sensor CSV bundled with this stack.",
+      "kind": "fetch",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "data",
+          "label": "Plot bundle",
+          "type": "object",
+          "required": true
+        },
+        {
+          "name": "source",
+          "label": "Source",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "body": {
+        "method": "GET",
+        "url": "file:data/greenhouse.csv",
+        "responseType": "csv",
+        "maxBytes": 2097152
+      },
+      "ui": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "find-dry-beds",
+      "title": "Find the Thirsty Beds",
+      "desc": "Flag beds below the moisture threshold and report the worst one.",
+      "kind": "map",
+      "inputs": [
+        {
+          "name": "data",
+          "label": "Plot bundle",
+          "type": "object",
+          "required": true
+        },
+        {
+          "name": "threshold",
+          "label": "Threshold",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rowsTotal",
+          "label": "Beds read",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "dryCount",
+          "label": "Dry beds",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "dryShare",
+          "label": "Share dry (%)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "worstMoisture",
+          "label": "Worst moisture (%)",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "body": {
+        "input": "data",
+        "select": {
+          "rows": [
+            {
+              "pick": "rows"
+            }
+          ],
+          "dryRows": [
+            {
+              "pick": "rows"
+            },
+            {
+              "filter": {
+                "field": "moisture",
+                "op": "lt",
+                "valueVar": "threshold"
+              }
+            }
+          ],
+          "dryMoisture": [
+            {
+              "pick": "rows"
+            },
+            {
+              "filter": {
+                "field": "moisture",
+                "op": "lt",
+                "valueVar": "threshold"
+              }
+            },
+            {
+              "pluck": "moisture"
+            }
+          ]
+        },
+        "assign": {
+          "rowsTotal": "count(rows)",
+          "dryCount": "count(dryRows)",
+          "dryShare": "pct(count(dryRows), count(rows))",
+          "worstMoisture": "min(dryMoisture)"
+        }
+      },
+      "ui": {
+        "x": 4,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "prescribe-round",
+      "title": "Prescribe Tonight's Round",
+      "desc": "Turn the dry-bed counts into one concrete watering instruction for the chosen crop.",
+      "kind": "compose",
+      "inputs": [
+        {
+          "name": "dryCount",
+          "label": "Dry beds",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "dryShare",
+          "label": "Share dry",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "worstMoisture",
+          "label": "Worst moisture",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "crop",
+          "label": "Crop",
+          "type": "enum",
+          "required": true,
+          "enum": [
+            "tomato",
+            "lettuce",
+            "strawberry"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "diagnosis",
+          "label": "Diagnosis",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "action",
+          "label": "Action",
+          "type": "array",
+          "required": true,
+          "items": {
+            "name": "step",
+            "label": "Step",
+            "type": "string",
+            "required": true
+          }
+        },
+        {
+          "name": "urgency",
+          "label": "Urgency",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "body": {
+        "prompt": "You are a greenhouse duty officer. Crop: {{crop}}. {{dryCount}} beds are below threshold, {{dryShare}}% of the plot, worst bed at {{worstMoisture}}% moisture. Give a 60-word diagnosis, 2-3 ordered actions, and one urgency level from [now, tonight, tomorrow]. Do not invent sensors or numbers.",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "diagnosis": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "action": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3,
+              "items": {
+                "type": "string"
+              }
+            },
+            "urgency": {
+              "type": "string",
+              "enum": [
+                "now",
+                "tonight",
+                "tomorrow"
+              ]
+            }
+          },
+          "required": [
+            "diagnosis",
+            "action",
+            "urgency"
+          ],
+          "additionalProperties": false
+        },
+        "maxRetries": 2,
+        "temperature": 0.2,
+        "maxTokens": 600
+      },
+      "ui": {
+        "x": 8,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "print-round",
+      "title": "Print the Round",
+      "desc": "One-page duty slip for the field crew.",
+      "kind": "render",
+      "inputs": [
+        {
+          "name": "diagnosis",
+          "label": "Diagnosis",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "action",
+          "label": "Action",
+          "type": "array",
+          "required": true,
+          "items": {
+            "name": "step",
+            "label": "Step",
+            "type": "string",
+            "required": true
+          }
+        },
+        {
+          "name": "urgency",
+          "label": "Urgency",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "dryCount",
+          "label": "Dry beds",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "worstMoisture",
+          "label": "Worst moisture",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "outputs": [],
+      "body": {
+        "as": "markdown",
+        "title": "Duty Slip",
+        "metrics": [
+          "dryCount",
+          "worstMoisture",
+          "urgency"
+        ],
+        "prose": [
+          "diagnosis",
+          "action"
+        ],
+        "format": {
+          "dryCount": "int",
+          "worstMoisture": "fixed"
+        }
+      },
+      "ui": {
+        "x": 12,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "read-plot.data",
+      "to": "find-dry-beds.data"
+    },
+    {
+      "from": "find-dry-beds.dryCount",
+      "to": "prescribe-round.dryCount"
+    },
+    {
+      "from": "find-dry-beds.dryShare",
+      "to": "prescribe-round.dryShare"
+    },
+    {
+      "from": "find-dry-beds.worstMoisture",
+      "to": "prescribe-round.worstMoisture"
+    },
+    {
+      "from": "prescribe-round.diagnosis",
+      "to": "print-round.diagnosis"
+    },
+    {
+      "from": "prescribe-round.action",
+      "to": "print-round.action"
+    },
+    {
+      "from": "prescribe-round.urgency",
+      "to": "print-round.urgency"
+    },
+    {
+      "from": "find-dry-beds.dryCount",
+      "to": "print-round.dryCount"
+    },
+    {
+      "from": "find-dry-beds.worstMoisture",
+      "to": "print-round.worstMoisture"
+    }
+  ]
+}

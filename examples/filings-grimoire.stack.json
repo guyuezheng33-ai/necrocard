@@ -1,0 +1,381 @@
+{
+  "schemaVersion": "0.1",
+  "id": "filings-grimoire",
+  "name": "Filings Grimoire",
+  "tagline": "Draw a real 10-K, weigh it, write the note.",
+  "theme": {
+    "ink": "#0B0B0B",
+    "paper": "#F4F0E6",
+    "accent": "#B6461E"
+  },
+  "allowHosts": [
+    "data.sec.gov"
+  ],
+  "vars": [
+    {
+      "name": "cik",
+      "label": "CIK",
+      "type": "string",
+      "desc": "SEC central index key, zero-padded to 10 digits.",
+      "required": true,
+      "default": "0000320193",
+      "minLength": 10,
+      "maxLength": 10
+    }
+  ],
+  "cards": [
+    {
+      "id": "draw-facts",
+      "title": "Draw the Ledger",
+      "desc": "Fetch the company's XBRL facts from SEC EDGAR for a given CIK.",
+      "kind": "fetch",
+      "inputs": [
+        {
+          "name": "cik",
+          "label": "CIK",
+          "type": "string",
+          "required": true,
+          "minLength": 10,
+          "maxLength": 10
+        }
+      ],
+      "outputs": [
+        {
+          "name": "data",
+          "label": "Company facts",
+          "type": "object",
+          "required": true
+        },
+        {
+          "name": "source",
+          "label": "Source URL",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "body": {
+        "method": "GET",
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK{{padded(cik,10)}}.json",
+        "headers": {
+          "User-Agent": "necrocard/0.1 (hackathon demo)"
+        },
+        "responseType": "json",
+        "maxBytes": 8388608
+      },
+      "ui": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "weigh-ratios",
+      "title": "Weigh the Ratios",
+      "desc": "Take annual revenue and R&D from the facts payload and compute intensity and growth.",
+      "kind": "map",
+      "inputs": [
+        {
+          "name": "data",
+          "label": "Company facts",
+          "type": "object",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "revenue",
+          "label": "Revenue (USD)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "rnd",
+          "label": "R&D (USD)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "rndIntensity",
+          "label": "R&D / revenue (%)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "revenueYoY",
+          "label": "Revenue YoY (%)",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "body": {
+        "input": "data",
+        "select": {
+          "revSeries": [
+            {
+              "pick": "facts['us-gaap'].RevenueFromContractWithCustomerExcludingAssessedTax.units.USD"
+            },
+            {
+              "filter": {
+                "field": "fp",
+                "op": "eq",
+                "value": "FY"
+              }
+            },
+            {
+              "sort": {
+                "by": "end",
+                "dir": "asc"
+              }
+            },
+            {
+              "pluck": "val"
+            }
+          ],
+          "rndSeries": [
+            {
+              "pick": "facts['us-gaap'].ResearchAndDevelopmentExpense.units.USD"
+            },
+            {
+              "filter": {
+                "field": "fp",
+                "op": "eq",
+                "value": "FY"
+              }
+            },
+            {
+              "sort": {
+                "by": "end",
+                "dir": "asc"
+              }
+            },
+            {
+              "pluck": "val"
+            }
+          ]
+        },
+        "assign": {
+          "revenue": "last(revSeries)",
+          "rnd": "last(rndSeries)",
+          "rndIntensity": "pct(last(rndSeries), last(revSeries))",
+          "revenueYoY": "growth(revSeries[-2], revSeries[-1])"
+        }
+      },
+      "ui": {
+        "x": 4,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "write-note",
+      "title": "Write the Note",
+      "desc": "Draft a 150-word analyst note using only the computed figures. No claims beyond the numbers.",
+      "kind": "compose",
+      "inputs": [
+        {
+          "name": "revenue",
+          "label": "Revenue",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "rndIntensity",
+          "label": "R&D intensity",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "revenueYoY",
+          "label": "Revenue YoY",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "thesis",
+          "label": "Thesis",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidence",
+          "label": "Evidence",
+          "type": "array",
+          "required": true,
+          "items": {
+            "name": "point",
+            "label": "Point",
+            "type": "string",
+            "required": true
+          }
+        },
+        {
+          "name": "risk",
+          "label": "Risk",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "body": {
+        "prompt": "You are a sell-side analyst. Using ONLY these figures — revenue {{revenue}} USD, R&D intensity {{rndIntensity}}%, revenue YoY {{revenueYoY}}% — write a 150-word note. Thesis must be one sentence. Evidence must be 2-3 bullets, each citing one figure. Risk must name one thing the figures cannot show.",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "thesis": {
+              "type": "string",
+              "maxLength": 220
+            },
+            "evidence": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3,
+              "items": {
+                "type": "string"
+              }
+            },
+            "risk": {
+              "type": "string",
+              "maxLength": 220
+            }
+          },
+          "required": [
+            "thesis",
+            "evidence",
+            "risk"
+          ],
+          "additionalProperties": false
+        },
+        "maxRetries": 2,
+        "temperature": 0.2,
+        "maxTokens": 800
+      },
+      "ui": {
+        "x": 8,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "print-pages",
+      "title": "Print the Pages",
+      "desc": "Compose the note and the metrics into a one-page memo with source footnotes.",
+      "kind": "render",
+      "inputs": [
+        {
+          "name": "thesis",
+          "label": "Thesis",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidence",
+          "label": "Evidence",
+          "type": "array",
+          "required": true,
+          "items": {
+            "name": "point",
+            "label": "Point",
+            "type": "string",
+            "required": true
+          }
+        },
+        {
+          "name": "risk",
+          "label": "Risk",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "revenue",
+          "label": "Revenue",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "rndIntensity",
+          "label": "R&D intensity",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "revenueYoY",
+          "label": "Revenue YoY",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "outputs": [],
+      "body": {
+        "as": "markdown",
+        "title": "Analyst Note",
+        "metrics": [
+          "revenue",
+          "rndIntensity",
+          "revenueYoY"
+        ],
+        "prose": [
+          "thesis",
+          "evidence",
+          "risk"
+        ],
+        "format": {
+          "revenue": "money",
+          "rndIntensity": "pct",
+          "revenueYoY": "pct"
+        }
+      },
+      "ui": {
+        "x": 12,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "draw-facts.data",
+      "to": "weigh-ratios.data"
+    },
+    {
+      "from": "weigh-ratios.revenue",
+      "to": "write-note.revenue"
+    },
+    {
+      "from": "weigh-ratios.rndIntensity",
+      "to": "write-note.rndIntensity"
+    },
+    {
+      "from": "weigh-ratios.revenueYoY",
+      "to": "write-note.revenueYoY"
+    },
+    {
+      "from": "write-note.thesis",
+      "to": "print-pages.thesis"
+    },
+    {
+      "from": "write-note.evidence",
+      "to": "print-pages.evidence"
+    },
+    {
+      "from": "write-note.risk",
+      "to": "print-pages.risk"
+    },
+    {
+      "from": "weigh-ratios.revenue",
+      "to": "print-pages.revenue"
+    },
+    {
+      "from": "weigh-ratios.rndIntensity",
+      "to": "print-pages.rndIntensity"
+    },
+    {
+      "from": "weigh-ratios.revenueYoY",
+      "to": "print-pages.revenueYoY"
+    }
+  ]
+}

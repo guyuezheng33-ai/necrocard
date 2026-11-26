@@ -1,0 +1,13 @@
+bed_id,zone,crop,moisture,soil_temp_c,last_irrigated_min_ago
+B01,north,tomato,31.5,19.2,95
+B02,north,tomato,28.4,19.4,102
+B03,north,lettuce,34.1,18.7,88
+B04,north,lettuce,29.8,18.9,97
+B05,south,tomato,14.2,21.6,236
+B06,south,tomato,18.9,21.4,221
+B07,south,tomato,21.4,21.1,214
+B08,south,strawberry,12.6,20.9,248
+B09,south,strawberry,25.3,20.7,168
+B10,west,lettuce,33.2,19.1,91
+B11,west,lettuce,30.6,19.3,99
+B12,west,tomato,27.1,20.2,133

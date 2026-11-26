@@ -1,0 +1,81 @@
+# For judges — NecroCard in five minutes
+
+Three commands reproduce everything:
+
+```bash
+npm install
+npm test                                                        # 102 checks, ~3 s
+npm run demo -- --stack examples/filings-grimoire.stack.json     # live SEC EDGAR, real revenue
+```
+
+## Twelve questions, twenty seconds each
+
+**1. What did you revive, exactly?**
+The card-stack authoring model: one screen holds a stack of small cards; each card is one unit of
+work; the stack is the program. In 2026 the natural home for "a card that does one thing and can be
+called by something else" is an MCP tool. So: one card = one MCP tool, and the stack compiles into a
+tool surface.
+
+**2. Is this just a skin?**
+No. The revival is structural: cards are declarative data, links replace implicit globals, and the
+stack is validated before it runs. Nothing here is a re-drawn 1987 screen — there are no bitmaps at
+all; the interface is drawn live from three colours.
+
+**3. Where is the agent?**
+On the other side of the protocol. Any MCP client — Kiro, Claude Desktop, an IDE panel — lists the
+stack's cards as tools, calls one, and gets JSON back. `necrocard_manifest` tells the agent what the
+stack contains and which card to call first.
+
+**4. What stops a card from going rogue?**
+Four kinds only. `fetch` is allowlisted by host, https-only, 15 s timeout, 8 MB cap, no cross-host
+redirects. `map` has no JavaScript at all — a closed pipeline plus sixteen arithmetic functions.
+`compose` output is validated against a JSON schema and retried. `render` cannot feed another card.
+
+**5. Why is "errors are values" a feature?**
+Because a tool built by a non-developer has to be predictable. Every failure is a `Result` with a
+code and a *hint naming the field to change* (`E_MISSING_INPUT: pass 'cik' as a string of 10 digits`).
+No exceptions cross the tool boundary, so an agent never sees a stack trace as an answer.
+
+**6. Is the maths trustworthy?**
+`assign` expressions are parsed by a real tokenizer + recursive-descent parser (no `eval`), evaluated
+by total functions, and rounded to four decimals. 23 property tests assert invariants such as
+"a filter can never add rows", "median stays inside min/max", "division by zero is always a value".
+
+**7. Reproducibility?**
+A run is recorded as a `RunRecord`: ordered steps, outputs, timings, token count, model id. With a
+fixed clock and fixture model the same inputs produce identical step outputs — a test asserts this.
+
+**8. What is real, not mocked?**
+`examples/filings-grimoire` fetches Apple's XBRL facts from `data.sec.gov` and computes revenue
+($478.83B), R&D intensity (9.56%) and YoY growth (15.06%) from the raw filings payload.
+`examples/greenhouse-ward` reads a bundled CSV of 12 beds and prescribes an irrigation round.
+
+**9. How was Kiro actually used?**
+Spec first: 34 EARS requirements → design → 60 tasks, all in `.kiro/specs/necrocard/`. Three steering
+documents (design system, MCP contract, test policy) were constraints the code had to satisfy, not
+decoration. The MCP server is built with the official SDK and tested over real stdio. Property tests
+were run continuously; their findings are in `docs/pbt-findings.md`, including the four defects they
+caught (a map card blind to its own inputs; CSV cells losing whitespace; a budget checked after the
+model was already paid; MCP calls silently ignoring undeclared arguments).
+
+**10. Does it hold up as a product?**
+Two complete stacks ship and run: financial filings → analyst note, and sensor CSV → duty slip. Both
+finish in under a second locally. Adding a card is one JSON object; adding a stack is one file.
+
+**11. Where does the design rule come from?**
+1-bit was a hardware constraint that became a discipline: three colours, zero radius, 2 px shadows
+without blur, animation only in `steps(4)`. The rule is written down in
+`.kiro/steering/design-system-1bit.md` and every state (idle/running/failed/skipped) is specified,
+because a card that cannot show failure honestly is not a card.
+
+**12. What would you build next?**
+Stack composition (a card that calls another stack), signed stacks so a shared card can be trusted,
+and a diff view between two runs of the same stack — the replay record already makes the third one
+cheap.
+
+## What not to say
+
+- Don't claim "HyperCard for the web" — say "the card-stack model, rebuilt as an MCP tool surface".
+- Don't claim the renderer is a UI framework. It prints cards; it does not lay out arbitrary pages.
+- Don't claim the LLM is optional in general. It is optional *per stack*: a stack with no `compose`
+  card never calls a model, which is exactly why the demo can run offline.
