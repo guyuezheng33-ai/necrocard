@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "typecheck-on-save",
+      "description": "Steering says a merge is blocked until typecheck is clean. Now the editor enforces it: every time a TypeScript source file is saved by the agent, run the real typecheck.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx)$",
+      "action": { "type": "command", "command": "npm run typecheck" },
+      "timeout": 180
+    }
+  ]
+}

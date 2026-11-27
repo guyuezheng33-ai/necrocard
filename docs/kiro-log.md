@@ -72,13 +72,30 @@ ordering makes unreachable, a Vercel/Next.js deployment plan that makes no sense
 MCP server), four were the code adjusting to real data (camelCase field names, render format
 filters, the studio itself, hooks not claimed).
 
+## 2026-11-27 · D2 — Kiro IDE, trusted workspace, hooks that actually fire
+
+- Installed the Kiro IDE on this machine (1.5.49, `winget install Amazon.Kiro`), opened `necrocard`,
+  and granted workspace trust, so Restricted Mode is off and specs, steering and hooks are live in
+  the editor rather than being files nobody read.
+- First real agent task: "read `tasks.md` and `test-policy.md`, audit T01 only, cite what you
+  inspected, change nothing." The audit produced a finding worth keeping: T01 is not a code task at
+  all — it is the Devpost registration (name matching the ID document), and the repository holds no
+  evidence that it happened. The spec was right, the repo was honest, and the gap is a human action,
+  not a code change. Recorded here instead of silently ticking a box.
+- Second agent task: replace the one-line JSDoc above `parsePath` with the full path grammar
+  (`a.b[0].c`, quoted keys `['us-gaap']`, `[-1]`). That edit is what fired the hook below, and
+  `npm run typecheck` stayed at zero errors.
+- Hooks are now measured, not planned. `.kiro/hooks/typecheck-on-save.json` (PostFileSave on
+  `*.ts(x)` → `npm run typecheck`) and `.kiro/hooks/pbt-on-stop.json` (Stop → property suite).
+  Kiro's own log confirms both were read and registered at session start
+  (`hooks.reload.loaded {"read":2,"registered":2}`) and both fired during the agent edit
+  (`ContextualHookInvoked`, 17:10:41 local). Reproduction note: `PostFileSave` fires on agent
+  edits; a human `Ctrl+S` does not trigger it, so a manual save proves nothing.
+
 ## Still to log (planned, do not claim before it happens)
 
-- `.kiro/hooks`: save-time typecheck, pre-commit PBT. Not written, because hook JSON is produced by
-  the Kiro IDE and this machine does not have it installed; a hand-written file that never ran
-  would be a false claim in a repository judges can read.
 - `.kiro/agents`: `necrocard-architect` (keeps the spec honest) and `necrocard-judge` (reviews the
-  repo as a judge would). Same reason.
+  repo as a judge would). Not written: an agent definition that never ran would be a false claim.
 - Kiro powers for build/test/release. Same reason.
 - Public snapshot URL for the judging window (until 2027-01-29).
 

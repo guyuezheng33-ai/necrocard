@@ -346,5 +346,5 @@ grid     8px
 | 渲染格式 | 只做 markdown 模板 | 增加 `format` 白名单过滤 `money/pct/fixed/int/num` | 真跑出 `478834000000` 之后才明白"数字要可读"是产品问题不是排版问题 |
 | Studio | 未在规格中 | 新增 `src/studio/*` 与 `studio` 子命令 | 规格里的"12 态 UI"需要落地；单文件页面比 Next.js 更符合"零依赖、可离线" |
 | 部署 | Vercel + Next.js | 本地服务 + 静态快照页 | MCP server 必须跑在评委本地进程里，托管没有意义；见第 12 节 |
-| hooks/agents/powers | 计划使用 | 未使用 | 开发机没有 Kiro IDE；不写没跑过的配置，见 `docs/kiro-log.md` |
+| hooks | 计划使用 | **已使用**：`typecheck-on-save`（PostFileSave，agent 保存 `.ts` 时跑 `npm run typecheck`）与 `pbt-on-stop`（Stop，跑属性套件）于 2026-11-27 随 Kiro 1.5.49 加载并实际触发（日志 `hooks.reload.loaded read:2 registered:2`、`ContextualHookInvoked`） | 判据"没跑过不写"未变：跑通之后才把这条从"未使用"改成"已使用"，agents/powers 仍是未使用 |
 

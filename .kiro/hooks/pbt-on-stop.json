@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "property-tests-when-the-agent-stops",
+      "description": "The test policy counts property tests as a merge precondition. When a Kiro session ends, run the property suite so an unfinished counterexample cannot slip through.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "npx vitest run tests/property --reporter=dot" },
+      "timeout": 120
+    }
+  ]
+}

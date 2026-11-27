@@ -7,7 +7,29 @@ export type PathSeg = { readonly key: string } | { readonly idx: number };
 
 const NAME_CHAR = /[A-Za-z0-9_$-]/;
 
-/** Parses `facts['us-gaap'].units[0].val`, `rows`, `[-1]`, `` (identity). */
+/**
+ * Parses a dot/bracket path string into a sequence of {@link PathSeg} steps.
+ *
+ * Grammar (informal EBNF):
+ * ```
+ * path    ::= "" | "." | seg ("." seg | bracket)*
+ * seg     ::= NAME_CHAR+            // bare key: letters, digits, _ $ -
+ * bracket ::= "[" index "]" | "[" quote key quote "]"
+ * index   ::= "-"? [0-9]+           // integer; negative counts from the end
+ * quote   ::= "'" | '"'
+ * key     ::= any char except the opening quote
+ * ```
+ *
+ * Examples:
+ * - `a.b.c` → three key steps
+ * - `rows[0].val` → key "rows", index 0, key "val"
+ * - `facts['us-gaap'].units[0].val` → quoted key required, because `-` is not a
+ *   valid bare-key boundary
+ * - `[-1]` → index -1, the last element of an array
+ * - `""` or `"."` → identity, returns the input value unchanged
+ *
+ * Returns `E_PATH` on any syntax error; never throws.
+ */
 export function parsePath(input: string): Result<PathSeg[]> {
   const src = input.trim();
   if (src === "" || src === ".") return ok([]);
