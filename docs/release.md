@@ -27,6 +27,8 @@ node tools/judge-check.cjs --full  → 16/18 PASS, exit 1
                                      FAIL video-endcard（<user> 占位符）
 ```
 
+首屏另做了一次真实 DOM 渲染（jsdom，分别以 `https://<owner>.github.io/necrocard/` 与 `file://` 打开同一份 `demo/index.html`），实测：选中的栈是 `resale-scan.stack.json`，`#panel` 在脚本跑完后已有 772 字符的成品 note（txCount 100 / medianPrice $541.94K / meanPsm 7416.54 / fourShare 38.00% / affordableShare 54.00% / priciest $1.59M，末段带 ODL 署名），状态为 `ok`，那句 "click a card, or run the whole stack" 的空白提示已不出现。这条验证不入仓（要引 jsdom 依赖，会改变门禁与计数），需要重现时脚本在会话目录 `new-chat/verify-demo/check.cjs`。
+
 注意目标数：**是 18/18，不是清单里写的 17/17** —— 默认档在这一轮从 15 项增到 16 项（新增 `voice-counts`），`--full` 只额外加 `submission-urls` 与 `video-endcard` 两项，所以总数是 16 + 2 = 18。填完 4 个占位符后应看到 `18/18 PASS`。
 
 ---
