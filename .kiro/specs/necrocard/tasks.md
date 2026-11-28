@@ -9,10 +9,10 @@
 | T01 | Devpost 注册，姓名与证件逐字一致 | — | 能进 "Enter a Submission" 草稿页 | 0.3h |
 | T02 | Kiro 账号 → 取 Kiro user ID → 提交 4,000 额度申请 → 完成 Didit 实名 | — | 表单提交成功截图 | 0.5h |
 | T03 | GitHub 建公开仓 `necrocard`，选 MIT，确认 About 显示 License | R7.5 | 隐身浏览器可 clone，About 有 MIT | 0.3h |
-| T04 | `docs/00-charter.md` + README 骨架（一句话 + 边界 + 不做清单） | R7.5 | 首个 commit 落在 11-26 | 0.4h |
+| T04 | `README.md` 骨架（一句话 + 边界 + 不做清单；charter 段并入 README 首节，未单独建文件） | R7.5 | 首个 commit 落在 11-26 | 0.4h |
 | T05 | 装 Kiro IDE + `kiro-cli`，建 `.kiro/{specs,steering,hooks,agents}`，`.gitignore` 不排除 `.kiro` | R10.1 | `git ls-files .kiro` 有输出 | 0.3h |
 | T06 | 把本方案 `spec/*` 拷入 `.kiro/specs/necrocard/`，逐节用 Kiro 追问修订一次 | R10.1 | 出现 ≥3 次修订 commit | 0.8h |
-| T07 | 查 2025 Kiroween 是否注册过（决定 Ghost of Past） | — | 结论记入 `docs/notes.md` | 0.1h |
+| T07 | 查 2025 Kiroween 是否注册过（决定 Ghost of Past） | — | 结论记入 `docs/kiro-log.md`（未单独建 notes 文件） | 0.1h |
 
 **G0**：仓库公开 / `.kiro` 在根 / License 可见 / 额度已申请。任一失败，当晚修完再睡。
 
@@ -66,7 +66,7 @@
 | T30 | 示例栈 B `greenhouse-ward`（CSV fetch + map 异常检测 + compose 处置建议） | R6.3 | 在 CSV 上找出 2 个异常点 | 1.5h |
 | T31 | CSV 读取 adapter（<2MB，UTF-8，表头校验） | R6.3 | 坏表头返回 `E_SCHEMA` | 1h |
 | T32 | hook #1：卡片 JSON 保存 → schema 校验 + 跑相关 PBT | R10.3 | 改坏字段名时当场报错 | 1h |
-| T33 | hook #2：任务完成 → 重生成 `mcp-manifest.json` + `docs/cards.md` | R10.3 | 产物随任务自动更新 | 1h |
+| T33 | hook #2：任务完成 → 重生成 `mcp-manifest.json`；卡片说明文件未做（改由 `necrocard schema` 现场输出，不再落静态副本） | R10.3 | 产物随任务自动更新 | 1h |
 | T34 | hook #3：pre-commit → lint + license 头 + 无商标素材扫描 | R10.3 | 故意放个 mock 商标 → 被拦 | 1h |
 | T35 | PBT 补到 14 条（含 XSS 转义、除零、空序列、字段重排稳定） | R10.5 | 14 条绿 | 1.5h |
 | T36 | `docs/pbt-findings.md` 记前 2 个真 bug | R10.5 | 每个 bug 有复现命令 | 0.5h |

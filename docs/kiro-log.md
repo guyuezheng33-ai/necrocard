@@ -354,7 +354,7 @@ Kiro authored the pass.
   total checks (from the same cached vitest run), properties in the catalogue, `NUM_RUNS` (and it
   refuses if the four property files disagree), defect sections in pbt-findings, EARS ids, tasks.md
   maximum, steering file count. The suite now runs once per invocation and both checks read the
-  cached report. Default tier is 16 checks; counter-exercise: `170 checks` → `171` and `sixty-nine
+  cached report. Default tier was 16 checks at that point; counter-exercise: `170 checks` → `171` and `sixty-nine
   tasks` → `seventy` each exit 1 with a named FAIL, byte-identical restore, 16/16 again.
 - **Corrections to our own first-round claims, accepted from the review.** (1) The second `--full`
   FAIL is the `<user>` placeholder in `docs/video-script.md`, not a URL — there are 4 placeholders

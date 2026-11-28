@@ -168,11 +168,5 @@ LinkedIn:        <你的 LinkedIn 公开主页链接>
 ```
 > 抽查提示：评审可能要求提供在读证明（成绩单 / 在读证明信 / 学生证），提前截图存好。提交前再次确认当前仍是在读状态；已毕业或无法证明在读，学生奖资格直接不成立。
 
-## 15. 提交前最后一眼
+> 提交前的逐项自检只有一处，在 `docs/release.md` §C —— 这里不再复制一份，避免两个清单各自漂。
 
-- [ ] 三个 URL 已填（`node tools/fill-submission.cjs` 应输出 4 行 OK）
-- [ ] `node tools/judge-check.cjs --full` → **20/20 PASS**（全档 20 项 = 默认档 18 + 只在此档运行的 2 项；占位符未填时是 18/20）
-- [ ] Category 三勾：Resurrection + Best Student Project + Best Demo
-- [ ] 视频公开可访问（非 unlisted）、无第三方品牌、无原始 payload 上镜
-- [ ] demo URL 现在能打开，且现在打开就是成品
-- [ ] 仓库 About 显示 MIT；`.kiro/` 在文件树里可见（不在 `.gitignore`）

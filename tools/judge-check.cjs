@@ -447,7 +447,6 @@ check("gate-tiers", "default", () => {
   };
   const surfaces = [
     ["docs/devpost-form.md", /The self-gate: (\S+) checks by default, (\S+) with `--full`/, [D, F]],
-    ["docs/devpost-form.md", /`node tools\/judge-check\.cjs --full` → \*\*(\S+)\/(\S+) PASS\*\*/, [F, F]],
     ["docs/release.md", /judge-check\.cjs\s+→ (\S+)\/(\S+) PASS, exit 0/, [D, D]],
     ["docs/release.md", /judge-check\.cjs --full\s+→ (\S+)\/(\S+) PASS, exit 1/, [D, F]],
     ["docs/release.md", /门禁 (\S+) 项/, [D]],

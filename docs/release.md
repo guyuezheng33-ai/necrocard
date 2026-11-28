@@ -27,7 +27,7 @@ node tools/judge-check.cjs --full  → 18/20 PASS, exit 1
                                      FAIL video-endcard（<user> 占位符）
 ```
 
-首屏另做了一次真实 DOM 渲染（jsdom，分别以 `https://<owner>.github.io/necrocard/` 与 `file://` 打开同一份 `demo/index.html`），实测：选中的栈是 `resale-scan.stack.json`，`#panel` 在脚本跑完后已有 772 字符的成品 note（txCount 100 / medianPrice $541.94K / meanPsm 7416.54 / fourShare 38.00% / affordableShare 54.00% / priciest $1.59M，末段带 ODL 署名），状态为 `ok`，那句 "click a card, or run the whole stack" 的空白提示已不出现。这条验证不入仓（要引 jsdom 依赖，会改变门禁与计数），需要重现时脚本在会话目录 `new-chat/verify-demo/check.cjs`。
+首屏另做过一次真实 DOM 渲染（jsdom，分别以 `https://<owner>.github.io/necrocard/` 与 `file://` 打开同一份 `demo/index.html`）：选中的栈是 `resale-scan.stack.json`，`#panel` 在脚本跑完后已有成品 note（txCount 100 / medianPrice $541.94K / meanPsm 7416.54 / fourShare 38.00% / affordableShare 54.00% / priciest $1.59M，末段带 ODL 署名），状态 `ok`，空白提示不出现。该验证本身不入仓（会引入 jsdom 依赖），但同一性质由 `demo-includes-resale` 门禁复现：它断言快照里存在落地栈的整栈运行，且末步 markdown 带 ODL 句。
 
 注意目标数：**填完占位符后 `--full` 应看到 20/20 PASS**（全档 20 = 默认档 18 + 只在此档运行的 `submission-urls`、`video-endcard` 两项）。默认档这轮从 16 增到 18（新增 `function-count`：函数数直接从 `FUNCS` 数出来；新增 `gate-tiers`：门禁自身项数也从注册表数出来，防止文档继续漂）。
 
@@ -144,17 +144,14 @@ node tools/judge-check.cjs --full     # 期望 20/20 PASS, exit 0
 
 ---
 
-## D. 这轮改动要不要提交（给你的判断材料）
+## D. 当前提交状态
 
-已提交的部分：`b58c9d6`（落地页 + 发布脚手架）、`fd4a289`（首屏证据）、`3ac46f7`（清单四处修正）。
+已提交：`b58c9d6`（落地页 + 发布脚手架）、`fd4a289`（首屏证据）、`3ac46f7`（清单四处修正）、`70422e8`（口径修正 + 两道门禁）。工作区应为空；`git status --short` 无输出即一致。
 
-本轮工作区（未提交，6 个文件，+74/−14）：`README.md`、`docs/devpost-form.md`、`docs/judge-brief.md`、`docs/submission.md`、`docs/blog-draft.md`、`tools/judge-check.cjs`。内容是口径修正 + 两道新门禁：
+`70422e8` 里三件事，都是"把散文里的数字改成从代码数出来"：
 
-- **`16 → 14` 函数**：`FUNCS` 实际是 14 个（sum/mean/median/min/max/count/first/last/abs/round/pct/ratio/growth/clamp），文档五处说 16；门禁 `function-count` 直接从 `src/core/dsl.ts` 的 `FUNCS` 表数出来对账六条声明。
-- **`8 MB` → 每栈上限**：`DEFAULT_MAX_BYTES` 是 8 MB 兜底，实际由卡的 `body.maxBytes` 决定（SEC 栈 8388608、另两栈 2097152）；门禁钉住这四处的措辞。
-- **除零措辞**：不是"返回数字"，是返回 `E_DIV_ZERO` 错误信封；三处措辞被钉住。
-- **`gate-tiers`**：门禁自身项数也从注册表数出来，`devpost-form`、`release`、`blog` 里所有引用处必须一致（这条是被"加一项门禁导致四份文档漂"逼出来的）。
+- **`16 → 14` 函数**：`FUNCS` 实际 14 个（sum/mean/median/min/max/count/first/last/abs/round/pct/ratio/growth/clamp）；`function-count` 从 `src/core/dsl.ts` 数出来，对账 README、submission、judge-brief、devpost-form 六条声明。
+- **`8 MB` → 每栈上限**：`DEFAULT_MAX_BYTES` 只是兜底，实际由卡的 `body.maxBytes` 决定（SEC 栈 8,388,608、另两栈 2,097,152）；四处措辞被钉住。
+- **`gate-tiers`**：门禁自身项数（18 默认 / 20 全档）从注册表数出来，所有引用处必须一致。
 
-实测：`npm test` 170 passed；`typecheck` exit 0；`lint` exit 0；`npm run judge:check` **18/18 exit 0**；`--full` **18/20 exit 1**（两个 FAIL 仍是占位符）。三条反例：`14→16`、`Eighteen→Seventeen`、`18/18→17/17` 各自 `exit 1` 并报出命名 FAIL，恢复后字节级一致。没有新增测试用例，测试计数不需要再对账。
-
-建议一条提交，信息写「docs: correct the function count and pin the gate's own size」，然后 B-1 推送。
+实测：`npm test` 170 passed；`typecheck` 0；`lint` 0；默认 **18/18 exit 0**；`--full` **18/20 exit 1**（唯二 FAIL 是占位符）。三条反例（`14→16`、`Eighteen→Seventeen`、`18/18→17/17`）各自 exit 1 并报出命名 FAIL，恢复后字节级一致。
