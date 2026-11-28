@@ -133,6 +133,35 @@ filters, the studio itself, hooks not claimed).
   "501 ms, 71 tokens" line — a fixture run with an estimated token count — was rewritten to say
   which model ran and where the number came from.
 
+## 2026-11-28 (T-A) — the studio can build, not only browse
+
+- Design first, in Kiro: `docs/design-studio-create.md` fixed the `DraftStack` model, two routes
+  (`POST /api/validate`, `POST /api/run-draft`), the author layout, eight tests and the five-step
+  hand check.
+- The Kiro session authored the data layer: `src/studio/draft.ts` (seven pure functions —
+  `emptyDraft`, `slugId`, `addCard`, `removeCard`, `renameCard`, `validateDraft`, `serializeDraft`),
+  the two routes in `src/studio/server.ts`, `tests/unit/draft.test.ts` (5 checks) and
+  `tests/integration/studio-author.test.ts` (3 checks). Eight green, typecheck clean.
+- The same session wrote a first author-mode UI in `page.html`. Two review passes showed it stopped
+  short of the spec: every body field was written onto the card instead of into `card.body`, there
+  was no inputs/outputs editor at all (so a link could never be made), render's list fields were
+  written as strings, and `Run` painted a deck that is hidden while authoring.
+- The author form was then finished outside the IDE, against the same design document: body binding
+  per kind, the inputs/outputs editor (name, label, type, required, enum values, array items), map's
+  input picker plus `select`/`assign` JSON boxes whose parse errors show in place, compose's
+  "sync from outputs" schema, render's comma lists and `format` map, a links section outside the
+  per-card form, per-link error highlighting, and a run panel listing each card's status and code.
+  The studio UI is therefore pair-built — skeleton in Kiro, completion outside it — and is recorded
+  here that way rather than claimed as pure Kiro output.
+- Verified headless rather than by clicking: `tools/studio-smoke.cjs` drives Edge over CDP through
+  the real page (Author → three cards → two links). Transcript: `3 cards · 3 tools`; deleting the
+  render card's input while its link stands gives `E_LINK_MISSING · links[1].to references unknown
+  input 'render-1.rowsTotal'` and one accent link row; re-adding the field restores `3 cards ·
+  3 tools`; `Run` gives `fetch-1 ok · map-1 ok · render-1 ok`; the same draft written as a stack file
+  runs under `npx tsx src/cli.ts run` and prints the same `rowsTotal 12`.
+- `npx vitest run` 121 checks green (85 unit, 24 property, 12 integration); `npm run typecheck`
+  0 errors.
+
 ## Still to log (planned, do not claim before it happens)
 
 - `.kiro/agents`: `necrocard-architect` (keeps the spec honest) and `necrocard-judge` (reviews the

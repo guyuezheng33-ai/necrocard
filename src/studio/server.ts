@@ -8,7 +8,9 @@ import { createFixtureAdapter, llmFromEnv } from "../adapters/llm.js";
 import { lastOutputs, runStack, type Adapters } from "../core/engine.js";
 import { parseStack } from "../core/stack.js";
 import { buildToolList } from "../mcp/server.js";
+import { validateDraft } from "./draft.js";
 import type { Card, Stack } from "../core/types.js";
+import type { DraftStack } from "./draft.js";
 
 const PAGE = fileURLToPath(new URL("./page.html", import.meta.url));
 const MAX_BODY = 64 * 1024;
@@ -217,6 +219,37 @@ export function createStudioServer(options: StudioOptions): Server {
         if (!file) return json(res, 400, { ok: false, code: "E_PATH", message: "stack path must be a .json file inside examples/" });
         const stack = loadStackFile(file);
         if (!stack) return json(res, 422, { ok: false, code: "E_SCHEMA", message: `${path.basename(file)} does not validate` });
+        if (body.until !== undefined && !stack.cards.some((c) => c.id === body.until)) {
+          return json(res, 404, { ok: false, code: "E_NOT_FOUND", message: `no card '${body.until}'` });
+        }
+        const adapters = adaptersFor(rootDir, live);
+        json(res, 200, await runResponse(stack, body.args ?? {}, adapters, body.until));
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/validate") {
+        const body = (await readBody(req)) as { stack?: unknown };
+        const draft = body.stack as DraftStack | undefined;
+        if (!draft) return json(res, 400, { ok: false, error: { code: "E_SCHEMA", message: "request must include stack" } });
+        const result = validateDraft(draft);
+        if (result.ok && result.value) {
+          json(res, 200, { ok: true, cards: result.value.cards, tools: result.value.tools, error: null });
+        } else {
+          json(res, 200, { ok: false, error: result.error });
+        }
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/run-draft") {
+        const body = (await readBody(req)) as { stack?: unknown; args?: Record<string, unknown>; until?: string };
+        const draft = body.stack as DraftStack | undefined;
+        if (!draft) return json(res, 400, { ok: false, code: "E_SCHEMA", message: "request must include stack" });
+        const validation = validateDraft(draft);
+        if (!validation.ok) {
+          return json(res, 422, { ok: false, error: validation.error });
+        }
+        // Cast the draft to a full Stack (validateDraft ensures it's valid).
+        const stack = draft as unknown as Stack;
         if (body.until !== undefined && !stack.cards.some((c) => c.id === body.until)) {
           return json(res, 404, { ok: false, code: "E_NOT_FOUND", message: `no card '${body.until}'` });
         }

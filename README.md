@@ -32,7 +32,7 @@ author a tool; an agent can call it without guessing; a reviewer can read it in 
 
 ```bash
 npm install
-npm test                 # 113 unit / property / integration checks
+npm test                 # 121 unit / property / integration checks
 npm run demo -- --stack examples/filings-grimoire.stack.json      # live SEC EDGAR, real numbers
 npm run demo -- --stack examples/greenhouse-ward.stack.json       # bundled CSV, no network
 ```
@@ -133,6 +133,12 @@ Or, without any MCP client, open the studio: `npx tsx src/cli.ts studio --port 4
 `http://127.0.0.1:4173`. Cards render as a physical stack, clicking one runs it and everything it
 depends on, and the render card prints the note the way a card would.
 
+Click `Author` and the same page becomes an editor: name the stack, `+ add card` to pick a kind,
+declare inputs and outputs field by field, fill the body, wire outputs to inputs in the `Links`
+section, and 300 ms later the banner either says `N cards · M tools` or names the first error —
+`E_LINK_MISSING` comes with a hint, and the offending link row turns accent. `Run` executes the
+draft without writing to disk; `Download` gives you the `stack.json` the CLI will accept.
+
 **No install at all:** open `demo/index.html` in a browser. It is the same page with the runs baked
 in — every stack executed for real when it was generated, inputs then frozen, and the page says so
 in the footer. Regenerate with `npm run demo:export`.
@@ -199,7 +205,7 @@ rather than a web page. Contrast is ≥ 4.5:1 in all states.
 ## Tests
 
 ```
-113 passed · unit 80 · property 24 · integration 9 (including a real stdio MCP roundtrip)
+121 passed · unit 85 · property 24 · integration 12 (including a real stdio MCP roundtrip)
 ```
 
 Property tests earn their keep: they found six real defects during development — a map card that

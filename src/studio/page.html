@@ -147,6 +147,53 @@
     main { grid-template-columns: 1fr; grid-template-rows: 1fr 320px; }
     .inspector { border-left: 0; border-top: var(--rule) solid var(--ink); }
   }
+  
+  /* Author mode */
+  body.author #modeBtn { background: var(--accent); }
+  body.author #stackSel, body.author #runAll { display: none; }
+  body.author main { display: flex; }
+  body.inspect { display: none; }
+  body.author .inspect { display: none; }
+  body.author .author { display: flex; }
+  .author { display: none; flex: 1; gap: 16px; min-height: 0; overflow: hidden; }
+  .cardlist { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-right: var(--rule) solid var(--ink); min-width: 240px; overflow: auto; }
+  .cardlist-btn { text-align: left; padding: 6px 10px; border: 1px solid var(--ink); background: var(--paper); cursor: pointer; }
+  .cardlist-btn:hover { background: #EFE9DA; }
+  .cardlist-btn.selected { background: var(--ink); color: var(--paper); }
+  .cardlist-btn.sink::after { content: " (sink)"; font-size: 10px; opacity: .7; }
+  .cardlist-btn .del { float: right; color: var(--accent); cursor: pointer; }
+  .editor { display: flex; flex-direction: column; flex: 1; gap: 12px; padding: 12px; overflow: auto; }
+  .form-row { display: grid; grid-template-columns: 100px 1fr; gap: 8px; align-items: center; }
+  .form-row label { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; }
+  .form-row input, .form-row select, .form-row textarea { width: 100%; }
+  .form-section { border: var(--rule) solid var(--ink); padding: 10px; }
+  .form-section h4 { margin: 0 0 8px; font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; }
+  .fields-list, .rows-list { display: grid; gap: 6px; }
+  .row-item { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+  .row-item input { font-size: 12px; }
+  .row-item button { padding: 2px 6px; font-size: 10px; }
+  .links-section { margin-top: 12px; padding: 10px; border: var(--rule) solid var(--ink); }
+  .links-list { display: grid; gap: 6px; margin-bottom: 10px; }
+  .link-item { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+  .link-item select { font-size: 12px; }
+  .link-item button { padding: 2px 6px; font-size: 10px; }
+  .btn-add { background: var(--paper); border: var(--rule) solid var(--ink); padding: 6px 10px; cursor: pointer; width: 100%; margin-top: 10px; }
+  .btn-add:hover { background: #EFE9DA; }
+  .footer-author { display: flex; gap: 12px; margin-top: auto; padding-top: 12px; border-top: var(--rule) solid var(--ink); }
+  .footer-author button { flex: 1; padding: 10px; }
+  .io-row { display: grid; grid-template-columns: 1.1fr 1.2fr .9fr auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .io-row .mini { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; opacity: .55; }
+  .io-row input, .io-row select { width: 100%; }
+  .io-row input[type="checkbox"] { width: auto; }
+  .io-row .rm { background: var(--paper); border: 1px solid var(--ink); color: var(--accent); cursor: pointer; padding: 1px 7px; }
+  .io-add { float: right; font-size: 9px; letter-spacing: 1px; background: var(--paper); border: 1px solid var(--ink); padding: 1px 6px; cursor: pointer; text-transform: none; }
+  .link-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: 8px; }
+  .kind-chooser { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .kind-chooser button { background: var(--paper); border: 1px solid var(--ink); padding: 8px; cursor: pointer; text-align: left; }
+  .link-item.err-row { border-color: var(--accent); color: var(--accent); }
+  .run-line { display: grid; grid-template-columns: 1.5fr .7fr .7fr .9fr; gap: 8px; font-size: 11px; padding: 3px 0; border-bottom: 1px dotted #D8D2C2; }
+  .run-line.bad { color: var(--accent); }
+
 </style>
 </head>
 <body>
@@ -154,14 +201,15 @@
     <div class="brand">NecroCard<span class="dot"></span></div>
     <div class="tag">a stack of cards · each one a tool</div>
     <div class="spacer"></div>
+    <button id="modeBtn" class="primary">Author</button>
     <select id="stackSel" aria-label="stack"></select>
     <button id="runAll" class="primary">Run stack</button>
     <div id="status" class="status">idle</div>
   </header>
 
   <main>
-    <section class="deck" id="deck" aria-label="cards"></section>
-    <aside class="inspector">
+    <section class="deck inspect" id="deck" aria-label="cards"></section>
+    <aside class="inspector inspect">
       <div class="vars" id="vars"></div>
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" data-tab="output" aria-selected="true">Output</button>
@@ -170,6 +218,28 @@
       </div>
       <div class="panel" id="panel"></div>
     </aside>
+
+    <div class="author">
+      <div class="cardlist" id="cardlist"></div>
+      <div class="editor" id="editor">
+        <div class="form-section">
+          <h4>Stack info</h4>
+          <div class="form-row"><label>Name</label><input id="stackName" /></div>
+          <div class="form-row"><label>Tagline</label><input id="stackTagline" /></div>
+          <div class="form-row"><label>ID</label><input id="stackId" placeholder="auto" /></div>
+          <div class="form-row"><label>Hosts</label><input id="stackHosts" placeholder="comma-separated" /></div>
+          <div id="authMsg" class="err" style="display: none;"></div>
+        </div>
+        <div class="form-section" id="cardForm" style="display: none;"></div>
+        <div class="form-section" id="linkForm"></div>
+        <div class="form-section" id="runResult" style="display: none;"></div>
+        <div class="footer-author">
+          <button id="btnRun" class="primary">Run</button>
+          <button id="btnDownload">Download</button>
+          <button id="btnCopy">Copy path</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <footer class="bar bottom">
@@ -253,6 +323,7 @@ async function loadStack(path) {
   for (const v of state.manifest.vars) if (v.default !== undefined) state.args[v.name] = v.default;
   renderVars();
   renderDeck();
+  if (document.body.classList.contains("author")) authorInit();
   setStatus("idle", BAKED ? "snapshot" : "ready");
   setPanel();
 }
@@ -487,6 +558,639 @@ function setPanel() {
   panel.appendChild(pre);
 }
 
+
+for (const t of document.querySelectorAll(".tab")) {
+  t.addEventListener("click", () => { state.tab = t.dataset.tab; setPanel(); });
+}
+$("runAll").addEventListener("click", runAll);
+$("stackSel").addEventListener("change", (e) => loadStack(e.target.value));
+
+/* Author mode */
+const auth = { draft: null, timer: null, selectedCard: null };
+const FIELD_TYPES = ["string", "number", "integer", "boolean", "enum", "date", "object", "array"];
+const RENDER_FORMATS = ["money", "pct", "fixed", "int", "num"];
+
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
+function blankDraft() {
+  return {
+    schemaVersion: "0.1",
+    id: "new-stack",
+    name: "Untitled Stack",
+    tagline: "One line description.",
+    allowHosts: [],
+    vars: [],
+    cards: [],
+    links: [],
+    uiOrder: []
+  };
+}
+
+function authorInit() {
+  auth.draft = blankDraft();
+  auth.selectedCard = null;
+  renderAuthor();
+}
+
+function renderAuthor() {
+  if (!auth.draft) return;
+  renderStackHeader();
+  renderCardList();
+  renderCardForm(auth.selectedCard);
+  renderLinks();
+  validateDraft();
+}
+
+function renderStackHeader() {
+  const name = $("stackName"), tag = $("stackTagline"), id = $("stackId"), hosts = $("stackHosts");
+  name.value = auth.draft.name;
+  tag.value = auth.draft.tagline;
+  id.value = auth.draft.id;
+  hosts.value = auth.draft.allowHosts.join(", ");
+  name.oninput = () => { auth.draft.name = name.value; if (auth.draft.id === "new-stack" || auth.draft.id === "my-stack") { auth.draft.id = slugId(name.value); id.value = auth.draft.id; } validateDraft(); };
+  tag.oninput = () => { auth.draft.tagline = tag.value; validateDraft(); };
+  id.oninput = () => { auth.draft.id = id.value; validateDraft(); };
+  hosts.oninput = () => { auth.draft.allowHosts = hosts.value.split(",").map(h => h.trim()).filter(h => h.length > 0); validateDraft(); };
+}
+
+function renderCardList() {
+  const list = $("cardlist");
+  list.innerHTML = `<button class="btn-add" id="btnAddCard">+ add card</button><button class="btn-add" id="btnNewStack">new stack</button>`;
+  if (auth.draft.cards.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "mini";
+    empty.textContent = "no cards yet — add a fetch card first";
+    list.appendChild(empty);
+  }
+  for (const c of auth.draft.cards) {
+    const btn = document.createElement("button");
+    btn.className = "cardlist-btn" + (c.kind === "render" ? " sink" : "") + (c.id === auth.selectedCard ? " selected" : "");
+    btn.innerHTML = `${esc(c.id)} · ${esc(c.kind)}<span class="del">×</span>`;
+    btn.addEventListener("click", (e) => {
+      if (e.target.classList.contains("del")) {
+        auth.draft.cards = auth.draft.cards.filter(x => x.id !== c.id);
+        auth.draft.links = auth.draft.links.filter(l => !l.from.startsWith(c.id + ".") && !l.to.startsWith(c.id + "."));
+        auth.draft.uiOrder = auth.draft.uiOrder.filter(x => x !== c.id);
+        if (auth.selectedCard === c.id) auth.selectedCard = null;
+        renderAuthor();
+      } else {
+        auth.selectedCard = c.id;
+        renderAuthor();
+      }
+    });
+    list.appendChild(btn);
+  }
+  $("btnAddCard").addEventListener("click", addNextCard);
+  $("btnNewStack").addEventListener("click", () => {
+    if (!confirm("start a new empty stack? the current draft is discarded")) return;
+    authorInit();
+  });
+}
+
+function addNextCard() {
+  const old = document.getElementById("kindChooser");
+  if (old) { old.remove(); return; }
+  const box = document.createElement("div");
+  box.id = "kindChooser";
+  box.className = "kind-chooser";
+  for (const kind of ["fetch", "map", "compose", "render"]) {
+    const b = document.createElement("button");
+    b.textContent = "+ " + kind;
+    b.addEventListener("click", () => { box.remove(); addCard(kind); });
+    box.appendChild(b);
+  }
+  const addBtn = $("btnAddCard");
+  addBtn.parentNode.insertBefore(box, addBtn.nextSibling);
+}
+
+function addCard(kind) {
+  const counter = auth.draft.cards.filter(c => c.kind === kind).length + 1;
+  let id = `${kind}-${counter}`;
+  const counterCheck = auth.draft.cards.some(c => c.id === id);
+  if (counterCheck) id = `${kind}-${Date.now().toString(36)}`;
+  const card = {
+    id, kind,
+    title: `${kind} card`,
+    desc: "What this card does.",
+    inputs: [],
+    outputs: [],
+    body: kind === "fetch" ? { method: "GET", url: "https://example.com", responseType: "json" }
+        : kind === "map" ? { input: "", select: {}, assign: {} }
+        : kind === "compose" ? { prompt: "", outputSchema: { type: "object", properties: {}, required: [], additionalProperties: false }, maxRetries: 2, temperature: 0.2, maxTokens: 600 }
+        : { as: "markdown", title: "Slip" }
+  };
+  auth.draft.cards.push(card);
+  auth.draft.uiOrder.push(id);
+  auth.selectedCard = id;
+  renderAuthor();
+}
+
+/* ---- small DOM helpers ---- */
+
+function frow(container, label) {
+  const r = document.createElement("div");
+  r.className = "form-row";
+  const l = document.createElement("label");
+  l.textContent = label;
+  r.appendChild(l);
+  container.appendChild(r);
+  return r;
+}
+
+function bindText(container, label, get, set, opts) {
+  const r = frow(container, label);
+  const ta = !!(opts && opts.area);
+  const inp = document.createElement(ta ? "textarea" : "input");
+  if (!ta && opts && opts.type) inp.type = opts.type;
+  if (ta) inp.rows = 4;
+  inp.value = get();
+  inp.addEventListener("input", () => { set(inp.value); validateDraft(); });
+  r.appendChild(inp);
+  return inp;
+}
+
+function bindSelect(container, label, options, get, set) {
+  const r = frow(container, label);
+  const sel = document.createElement("select");
+  for (const o of options) {
+    const opt = document.createElement("option");
+    opt.value = o; opt.textContent = o;
+    sel.appendChild(opt);
+  }
+  sel.value = get();
+  sel.addEventListener("change", () => { set(sel.value); validateDraft(); });
+  r.appendChild(sel);
+  return sel;
+}
+
+function jsonBox(container, label, get, set, hint) {
+  const r = document.createElement("div");
+  r.className = "form-row";
+  r.innerHTML = `<label>${esc(label)}</label>`;
+  const col = document.createElement("div");
+  const ta = document.createElement("textarea");
+  ta.rows = 5;
+  ta.value = JSON.stringify(get(), null, 2);
+  const note = document.createElement("div");
+  note.className = "mini";
+  note.textContent = hint || "";
+  ta.addEventListener("input", () => {
+    try {
+      set(JSON.parse(ta.value));
+      note.textContent = hint || "";
+    } catch (e) {
+      note.textContent = "invalid JSON — " + e.message;
+    }
+    validateDraft();
+  });
+  col.appendChild(ta);
+  col.appendChild(note);
+  r.appendChild(col);
+  container.appendChild(r);
+  return ta;
+}
+
+/* ---- card form ---- */
+
+function renderCardForm(cardId) {
+  const form = $("cardForm");
+  if (!cardId) { form.style.display = "none"; form.innerHTML = ""; return; }
+  const c = auth.draft.cards.find(x => x.id === cardId);
+  if (!c) { form.style.display = "none"; form.innerHTML = ""; return; }
+  form.style.display = "block";
+  form.innerHTML = `<h4>${esc(c.kind)} card · ${esc(c.id)}</h4>`;
+
+  const meta = document.createElement("div");
+  form.appendChild(meta);
+  bindText(meta, "ID", () => c.id, (v) => {
+    const old = c.id;
+    c.id = v;
+    auth.draft.links = auth.draft.links.map(l => ({
+      from: l.from.startsWith(old + ".") ? v + l.from.slice(old.length) : l.from,
+      to: l.to.startsWith(old + ".") ? v + l.to.slice(old.length) : l.to
+    }));
+    auth.draft.uiOrder = auth.draft.uiOrder.map(x => x === old ? v : x);
+    auth.selectedCard = v;
+  });
+  bindText(meta, "Title", () => c.title, (v) => { c.title = v; });
+  bindText(meta, "Desc", () => c.desc, (v) => { c.desc = v; });
+
+  form.appendChild(ioSection(c, "inputs"));
+  if (c.kind !== "render") form.appendChild(ioSection(c, "outputs"));
+  form.appendChild(bodySection(c));
+}
+
+function ioSection(c, which) {
+  const sec = document.createElement("div");
+  sec.className = "form-section";
+  const head = document.createElement("h4");
+  head.textContent = which === "inputs" ? "Inputs" : "Outputs";
+  const add = document.createElement("button");
+  add.className = "io-add";
+  add.textContent = "+ field";
+  add.addEventListener("click", () => {
+    const n = c[which].length + 1;
+    const name = `${which === "inputs" ? "in" : "out"}${n}`;
+    c[which].push({ name, label: name, type: "string", required: true });
+    if (c.kind === "compose" && which === "outputs") syncComposeSchema(c);
+    renderAuthor();
+  });
+  head.appendChild(add);
+  sec.appendChild(head);
+
+  if (c[which].length === 0) {
+    const none = document.createElement("div");
+    none.className = "mini";
+    none.textContent = which === "inputs" ? "no inputs — links can point here once you add one" : "no outputs — nothing downstream can read this card";
+    sec.appendChild(none);
+  }
+
+  for (let i = 0; i < c[which].length; i += 1) {
+    sec.appendChild(fieldRow(c, which, c[which][i], i));
+  }
+  return sec;
+}
+
+function fieldRow(c, which, f, index) {
+  const wrap = document.createElement("div");
+
+  const r = document.createElement("div");
+  r.className = "io-row";
+  r.innerHTML = `<span class="mini">name</span><span class="mini">label</span><span class="mini">type</span><span class="mini">req</span>`;
+  if (index > 0) r.firstChild.textContent = "";
+  wrap.appendChild(r);
+
+  const row = document.createElement("div");
+  row.className = "io-row";
+
+  const name = document.createElement("input");
+  name.value = f.name;
+  name.title = "field name";
+  name.addEventListener("input", () => {
+    const old = f.name;
+    f.name = name.value.trim();
+    if (f.label === old) f.label = f.name;
+    c[which === "inputs" ? "inputs" : "outputs"] = c[which];
+    rewriteFieldLinks(c, which, old, f.name);
+    if (c.kind === "compose" && which === "outputs") syncComposeSchema(c);
+    if (c.kind === "map" && which === "inputs" && c.body.input === old) c.body.input = f.name;
+    refreshInputPicker(c);
+    renderLinks();
+    validateDraft();
+  });
+
+  const label = document.createElement("input");
+  label.value = f.label || "";
+  label.title = "human label";
+  label.addEventListener("input", () => { f.label = label.value; validateDraft(); });
+  label.placeholder = f.name;
+
+  const type = document.createElement("select");
+  for (const t of FIELD_TYPES) {
+    const o = document.createElement("option"); o.value = t; o.textContent = t; type.appendChild(o);
+  }
+  type.value = f.type;
+  type.addEventListener("change", () => {
+    f.type = type.value;
+    if (f.type === "enum" && !Array.isArray(f.enum)) f.enum = ["a", "b"];
+    if (f.type !== "enum") delete f.enum;
+    if (f.type === "array" && !f.items) f.items = { name: "item", label: "Item", type: "string", required: true };
+    if (f.type !== "array") delete f.items;
+    if (c.kind === "compose" && which === "outputs") syncComposeSchema(c);
+    renderAuthor();
+  });
+
+  const req = document.createElement("input");
+  req.type = "checkbox";
+  req.checked = f.required !== false;
+  req.title = "required";
+  req.addEventListener("change", () => { f.required = req.checked; validateDraft(); });
+
+  const del = document.createElement("button");
+  del.className = "rm";
+  del.textContent = "×";
+  del.title = "delete field (links pointing at it will break)";
+  del.addEventListener("click", () => {
+    c[which].splice(index, 1);
+    if (c.kind === "compose" && which === "outputs") syncComposeSchema(c);
+    renderAuthor();
+  });
+
+  row.appendChild(name); row.appendChild(label); row.appendChild(type); row.appendChild(req); row.appendChild(del);
+  wrap.appendChild(row);
+
+  if (f.type === "enum") {
+    const er = document.createElement("div");
+    er.className = "form-row";
+    er.innerHTML = `<label class="mini">values</label>`;
+    const vals = document.createElement("input");
+    vals.value = (f.enum || []).join(", ");
+    vals.addEventListener("input", () => {
+      f.enum = vals.value.split(",").map(v => v.trim()).filter(v => v.length > 0);
+      if (c.kind === "compose" && which === "outputs") syncComposeSchema(c);
+      validateDraft();
+    });
+    er.appendChild(vals);
+    wrap.appendChild(er);
+  }
+  if (f.type === "array") {
+    const ar = document.createElement("div");
+    ar.className = "form-row";
+    ar.innerHTML = `<label class="mini">items</label>`;
+    const it = document.createElement("select");
+    for (const t of ["string", "number", "boolean", "object"]) {
+      const o = document.createElement("option"); o.value = t; o.textContent = t; it.appendChild(o);
+    }
+    it.value = (f.items && f.items.type) || "string";
+    it.addEventListener("change", () => {
+      f.items = { name: "item", label: "Item", type: it.value, required: true };
+      if (c.kind === "compose" && which === "outputs") syncComposeSchema(c);
+      validateDraft();
+    });
+    ar.appendChild(it);
+    wrap.appendChild(ar);
+  }
+  return wrap;
+}
+
+function rewriteFieldLinks(c, which, oldName, newName) {
+  if (!oldName || !newName || oldName === newName) return;
+  const ref = c.id + "." + oldName;
+  const side = which === "inputs" ? "to" : "from";
+  auth.draft.links = auth.draft.links.map(l => side === "to"
+    ? { from: l.from, to: l.to === ref ? c.id + "." + newName : l.to }
+    : { from: l.from === ref ? c.id + "." + newName : l.from, to: l.to });
+}
+
+function fieldSchema(f) {
+  if (f.type === "enum") return { type: "string", enum: (f.enum && f.enum.length > 0) ? f.enum : ["a", "b"] };
+  if (f.type === "array") return { type: "array", items: { type: (f.items && f.items.type) || "string" } };
+  if (f.type === "date") return { type: "string" };
+  return { type: f.type };
+}
+
+function syncComposeSchema(c) {
+  const properties = {};
+  const required = [];
+  for (const f of c.outputs) {
+    properties[f.name] = fieldSchema(f);
+    if (f.required !== false) required.push(f.name);
+  }
+  c.body.outputSchema = { type: "object", properties, required, additionalProperties: false };
+}
+
+/* ---- body editors ---- */
+
+function refreshInputPicker(c) {
+  if (c.kind !== "map") return;
+  for (const r of document.querySelectorAll("#cardForm .form-row")) {
+    const l = r.querySelector("label");
+    if (!l || l.textContent.trim().toLowerCase() !== "input") continue;
+    const sel = r.querySelector("select");
+    if (!sel) return;
+    sel.innerHTML = "";
+    for (const name of ["", ...c.inputs.map(f => f.name)]) {
+      const o = document.createElement("option");
+      o.value = name;
+      o.textContent = name || "(choose)";
+      sel.appendChild(o);
+    }
+    sel.value = c.inputs.some(f => f.name === c.body.input) ? c.body.input : "";
+    return;
+  }
+}
+
+function bodySection(c) {
+  const sec = document.createElement("div");
+  sec.className = "form-section";
+  sec.innerHTML = `<h4>Body</h4>`;
+  const box = document.createElement("div");
+  sec.appendChild(box);
+
+  if (c.kind === "fetch") {
+    bindSelect(box, "Method", ["GET", "POST"], () => c.body.method, (v) => { c.body.method = v; });
+    bindText(box, "URL", () => c.body.url, (v) => { c.body.url = v; });
+    bindSelect(box, "Response", ["json", "text", "csv"], () => c.body.responseType, (v) => { c.body.responseType = v; });
+    bindText(box, "Max bytes", () => (c.body.maxBytes === undefined ? "" : String(c.body.maxBytes)), (v) => {
+      if (v.trim() === "") delete c.body.maxBytes; else c.body.maxBytes = Number(v);
+    }, { type: "number" });
+    const hint = document.createElement("div");
+    hint.className = "mini";
+    hint.textContent = "file:data/... reads a local file · http(s) needs the host in Hosts";
+    box.appendChild(hint);
+  } else if (c.kind === "map") {
+    bindSelect(box, "Input", ["", ...c.inputs.map(f => f.name)], () => c.body.input, (v) => { c.body.input = v; });
+    jsonBox(box, "Select", () => c.body.select, (v) => { c.body.select = v; }, 'pipelines: {"rows": [{"pick": "rows"}]} → pick, filter, sort, take, pluck, flat, count');
+    jsonBox(box, "Assign", () => c.body.assign, (v) => { c.body.assign = v; }, 'arithmetic over select outputs: {"dryCount": "count(dryRows)"}');
+  } else if (c.kind === "compose") {
+    bindText(box, "Prompt", () => c.body.prompt, (v) => { c.body.prompt = v; }, { area: true });
+    const schHead = document.createElement("div");
+    schHead.className = "form-row";
+    schHead.innerHTML = `<label>Schema</label>`;
+    const btn = document.createElement("button");
+    btn.textContent = "sync from outputs";
+    btn.addEventListener("click", () => { syncComposeSchema(c); renderAuthor(); });
+    schHead.appendChild(btn);
+    box.appendChild(schHead);
+    jsonBox(box, "output", () => c.body.outputSchema, (v) => { c.body.outputSchema = v; }, "JSON Schema — the model must answer exactly this shape");
+    bindText(box, "Max retries", () => (c.body.maxRetries === undefined ? "" : String(c.body.maxRetries)), (v) => {
+      if (v.trim() === "") delete c.body.maxRetries; else c.body.maxRetries = Number(v);
+    }, { type: "number" });
+    bindText(box, "Temperature", () => (c.body.temperature === undefined ? "" : String(c.body.temperature)), (v) => {
+      if (v.trim() === "") delete c.body.temperature; else c.body.temperature = Number(v);
+    }, { type: "number" });
+    const hint = document.createElement("div");
+    hint.className = "mini";
+    hint.textContent = "{{field}} in the prompt is filled from inputs · the only card that spends tokens";
+    box.appendChild(hint);
+  } else if (c.kind === "render") {
+    bindSelect(box, "As", ["markdown", "table", "bars"], () => c.body.as, (v) => { c.body.as = v; });
+    bindText(box, "Title", () => c.body.title || "", (v) => { c.body.title = v; });
+    bindText(box, "Metrics", () => (c.body.metrics || []).join(", "), (v) => { c.body.metrics = splitList(v); });
+    bindText(box, "Prose", () => (c.body.prose || []).join(", "), (v) => { c.body.prose = splitList(v); });
+    bindText(box, "Fields", () => (c.body.fields || []).join(", "), (v) => { c.body.fields = splitList(v); });
+    bindText(box, "Format", () => Object.entries(c.body.format || {}).map(([k, v]) => `${k}=${v}`).join(", "), (v) => {
+      const fmt = {};
+      for (const part of v.split(",")) {
+        const [k, val] = part.split("=").map(s => (s || "").trim());
+        if (k && val) fmt[k] = val;
+      }
+      if (Object.keys(fmt).length === 0) delete c.body.format; else c.body.format = fmt;
+    });
+    const hint = document.createElement("div");
+    hint.className = "mini";
+    hint.textContent = "format: dryCount=int, worstMoisture=fixed — only for names listed in metrics";
+    box.appendChild(hint);
+  }
+  return sec;
+}
+
+function splitList(v) {
+  return v.split(",").map(s => s.trim()).filter(s => s.length > 0);
+}
+
+/* ---- links ---- */
+
+function renderLinks() {
+  const sec = $("linkForm");
+  sec.innerHTML = `<h4>Links</h4>`;
+  if (auth.draft.links.length === 0) {
+    const none = document.createElement("div");
+    none.className = "mini";
+    none.textContent = "no links yet — declare a field on one card, then connect output → input";
+    sec.appendChild(none);
+  }
+  const list = document.createElement("div");
+  auth.draft.links.forEach((link, i) => {
+    const item = document.createElement("div");
+    item.className = "link-item";
+    item.dataset.index = String(i);
+    if (!fieldExists(link.from, "from") || !fieldExists(link.to, "to")) item.classList.add("bad");
+    item.innerHTML = `<span>${esc(link.from)}</span> <span>→ ${esc(link.to)}</span> <button title="remove link">×</button>`;
+    item.querySelector("button").addEventListener("click", () => {
+      auth.draft.links.splice(i, 1);
+      renderAuthor();
+    });
+    list.appendChild(item);
+  });
+  sec.appendChild(list);
+
+  const grid = document.createElement("div");
+  grid.className = "link-add";
+  const from = document.createElement("select");
+  const to = document.createElement("select");
+  from.innerHTML = "<option value=\"\">from</option>";
+  to.innerHTML = "<option value=\"\">to</option>";
+  const froms = [], tos = [];
+  for (const c of auth.draft.cards) {
+    if (c.kind !== "render") for (const o of c.outputs) froms.push(`${c.id}.${o.name}`);
+    for (const i of c.inputs) tos.push(`${c.id}.${i.name}`);
+  }
+  for (const f of froms) { const o = document.createElement("option"); o.value = f; o.textContent = f; from.appendChild(o); }
+  for (const t of tos) { const o = document.createElement("option"); o.value = t; o.textContent = t; to.appendChild(o); }
+  const add = document.createElement("button");
+  add.textContent = "+";
+  add.title = "add link";
+  add.addEventListener("click", () => {
+    if (!from.value || !to.value) return;
+    if (auth.draft.links.some(l => l.from === from.value && l.to === to.value)) return;
+    auth.draft.links.push({ from: from.value, to: to.value });
+    renderAuthor();
+  });
+  grid.appendChild(from); grid.appendChild(to); grid.appendChild(add);
+  sec.appendChild(grid);
+}
+
+function fieldExists(ref, side) {
+  const [cardId, field] = String(ref).split(".");
+  const c = auth.draft.cards.find(x => x.id === cardId);
+  if (!c || !field) return false;
+  return (side === "from" ? c.outputs : c.inputs).some(f => f.name === field);
+}
+
+/* ---- validation ---- */
+
+function markBadLinks(path) {
+  const m = /links\[(\d+)\]/.exec(path || "");
+  for (const el of document.querySelectorAll("#linkForm .link-item")) {
+    const hit = m && el.dataset.index === m[1];
+    el.classList.toggle("err-row", !!hit);
+  }
+}
+
+function validateDraft() {
+  clearTimeout(auth.timer);
+  auth.timer = setTimeout(async () => {
+    if (!auth.draft) return;
+    let res;
+    try { res = await postJSON("/api/validate", { stack: auth.draft }); }
+    catch (e) { setStatus("fail", "offline"); return; }
+    const msg = $("authMsg");
+    if (res.ok) {
+      msg.style.display = "none";
+      setStatus("ok", `${res.cards} cards · ${res.tools.length} tools`);
+      markBadLinks("");
+    } else {
+      msg.style.display = "block";
+      msg.innerHTML = `<b>${esc(res.error.code)}</b><div>${esc(res.error.message)}</div>`
+        + (res.error.hint ? `<div class="hint">→ ${esc(res.error.hint)}</div>` : "")
+        + (res.error.path ? `<div class="mini">${esc(res.error.path)}</div>` : "");
+      setStatus("fail", res.error.code);
+      markBadLinks(res.error.path);
+    }
+  }, 300);
+}
+
+/* ---- author actions ---- */
+
+$("btnDownload").addEventListener("click", () => {
+  const json = JSON.stringify(auth.draft, (k, v) => k === "uiOrder" ? undefined : v, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${auth.draft.id}.stack.json`;
+  a.click();
+  setStatus("ok", "download");
+});
+
+$("btnCopy").addEventListener("click", () => {
+  const path = `examples/${auth.draft.id}.stack.json`;
+  navigator.clipboard.writeText(path).then(() => setStatus("ok", "copied " + path));
+});
+
+$("btnRun").addEventListener("click", async () => {
+  setStatus("run", "running");
+  const box = $("runResult");
+  box.style.display = "block";
+  const res = await postJSON("/api/run-draft", { stack: auth.draft, args: state.args });
+  if (!res.ok) {
+    const err = res.error || { code: "E_INTERNAL", message: "run-draft failed" };
+    box.innerHTML = `<h4>Run</h4>`;
+    const line = document.createElement("div");
+    line.className = "err";
+    line.innerHTML = `<b>${esc(err.code)}</b><div>${esc(err.message)}</div>`;
+    box.appendChild(line);
+    setStatus("fail", err.code);
+    return;
+  }
+  state.run = res.record;
+  updateFoot(res.record, res.llm);
+  box.innerHTML = `<h4>Run · ${esc(res.record.runId)}</h4>`;
+  for (const s of res.record.steps) {
+    const line = document.createElement("div");
+    line.className = "run-line" + (s.status === "failed" ? " bad" : "");
+    line.innerHTML = `<span>${esc(s.card)}</span><span>${esc(s.status)}</span><span>${s.ms} ms</span><span>${esc(s.code || "")}</span>`;
+    box.appendChild(line);
+    if (s.message) {
+      const m = document.createElement("div");
+      m.className = "mini";
+      m.textContent = s.message;
+      box.appendChild(m);
+    }
+  }
+  setStatus(res.record.ok ? "ok" : "fail", res.record.ok ? "ok" : "see run");
+});
+
+$("modeBtn").addEventListener("click", () => {
+  document.body.classList.toggle("author");
+  if (document.body.classList.contains("author")) {
+    if (!auth.draft) authorInit();
+    $("modeBtn").textContent = "Inspect";
+  } else {
+    $("modeBtn").textContent = "Author";
+  }
+});
+
+if (location.hash === "#author") {
+  document.body.classList.add("author");
+  $("modeBtn").textContent = "Inspect";
+}
+
+function slugId(name) {
+  const slug = name.toLowerCase().replace(/[^\w-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  return slug || "my-stack";
+}
 
 for (const t of document.querySelectorAll(".tab")) {
   t.addEventListener("click", () => { state.tab = t.dataset.tab; setPanel(); });

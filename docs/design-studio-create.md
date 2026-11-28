@@ -175,3 +175,43 @@ Record the elapsed time. Target: **under three minutes** from blank to running s
 downloaded file must be byte-identical to what the CLI accepts. Paste the transcript into
 `docs/kiro-log.md` under a new dated entry, commit as
 `feat(studio): author a stack in the browser (T-A)`.
+
+## As built (2026-11-28)
+
+The page that shipped differs from this spec in four deliberate places:
+
+| Spec | As built | Why |
+| --- | --- | --- |
+| A `New stack` header button | `new stack` inside the card list, behind a confirm | one entry point, and a discarded draft is expensive |
+| A kind chooser popover | four `+ fetch / + map / + compose / + render` buttons under `+ add card` | a popover in a 240 px column covered the list it was choosing from |
+| An outputs editor even for render | inputs only; outputs are never offered | render is the sink, and the schema rejects outputs on it |
+| Deleting a field drops its links | the link stays, now dangling | so the banner can actually show `E_LINK_MISSING` instead of silently tidying up |
+
+Two more behaviours worth knowing:
+
+- `compose` builds its `outputSchema` from the declared outputs (`sync from outputs`) instead of
+  asking for hand-written JSON; the button remains for the case where you want a schema the fields
+  do not describe.
+- Validation stays shallow on purpose. A `{{field}}` reference inside a compose prompt is only
+  checked when the card runs (`E_UNDECLARED_REF`), so the studio can show a stack that validates and
+  still fails honestly at execution time.
+
+### Acceptance transcript
+
+Driven through the real page in headless Edge (`tools/studio-smoke.cjs`, CDP): Author → fetch
+(`file:data/greenhouse.csv`, outputs `data`, `source`) → map (input `data`, `select {"rows":[{"pick":"rows"}]}`,
+`assign {"rowsTotal":"count(rows)"}`) → render (`metrics rowsTotal`) → two links.
+
+```
+validate           {"status":"3 cards · 3 tools","banner":""}
+break the link     deleted render input
+banner on break    {"status":"E_LINK_MISSING","banner":"E_LINK_MISSING · links[1].to references
+                    unknown input 'render-1.rowsTotal' · links[1]","badRows":1}
+after repair       {"status":"3 cards · 3 tools","banner":""}
+run                fetch-1 ok · map-1 ok · render-1 ok
+cli run            "## Slip | rowsTotal | 12"
+```
+
+A fourth `compose` card added to the same draft validates as `4 cards · 4 tools`, its schema
+generated from the output field, and fails at run time with `E_UNDECLARED_REF` if the prompt asks
+for `{{rowsTotal}}` without an input or link — exactly the kind of failure this studio is for.
