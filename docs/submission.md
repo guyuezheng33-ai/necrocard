@@ -30,11 +30,11 @@ with four cards, no free-form code, and an error envelope.
 
 You write a stack as one JSON file. Each card is one of four kinds:
 
-- **fetch** — one HTTP GET/POST (host allowlist, https only, 15 s timeout, 8 MB cap, no cross-host
-  redirect) or one local CSV/JSON read.
+- **fetch** — one HTTP GET/POST (host allowlist, https only, 15 s timeout, per-stack body cap:
+  8 MB on the SEC stack, 2 MB on the other two, no cross-host redirect) or one local CSV/JSON read.
 - **map** — a declarative pipeline: `select` (`pick / filter / sort / take / pluck / flat / count`)
-  and `assign` arithmetic over sixteen whitelisted functions. No JS, no `eval`. Every function is
-  total: division by zero is a value, not a crash.
+  and `assign` arithmetic over fourteen whitelisted functions. No JS, no `eval`. Every function is
+  total: division by zero returns an `E_DIV_ZERO` error envelope, never a thrown exception.
 - **compose** — the only card allowed to call a model. Its output is validated against a declared
   `outputSchema`, retried on mismatch, and the token budget is checked *before* the call.
 - **render** — a presentation sink. It can never feed another card.
@@ -93,7 +93,7 @@ Both are fixed and pinned by regression tests; all six are written up in `docs/p
 ## Challenges we ran into
 
 - **Making "no arbitrary code" still expressive.** The map DSL had to cover everything the example
-  stacks needed without a single `eval`. Sixteen total functions plus four-decimal rounding turned
+  stacks needed without a single `eval`. Fourteen total functions plus four-decimal rounding turned
   out to be enough — and it forced the interesting design decision: the model composes prose, the
   math is declarative.
 - **A budget that was checked too late.** The first implementation checked the token budget after

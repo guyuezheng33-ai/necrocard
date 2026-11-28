@@ -364,3 +364,29 @@ Kiro authored the pass.
   (a defaulted render input); `dsl.ts` and `llm.ts` did change in round one.
 - Counts republished after this pass: **170 = 126 unit + 24 property + 20 integration**; EARS
   66 → 67 (R1.9); tasks 66 → 69 (T67–T69). Video VO numerals updated to match.
+
+## Release hardening (2026-11-28, no new task number)
+
+A copy review found that the repository had been quoting a number it never derived: five documents
+said the `map` card offers **sixteen** whitelisted functions, while `FUNCS` in `src/core/dsl.ts`
+contains **fourteen** (sum, mean, median, min, max, count, first, last, abs, round, pct, ratio,
+growth, clamp). The same review found the fetch cap described as a flat "8 MB" when it is per-card:
+`DEFAULT_MAX_BYTES` is only the fallback, and the shipped stacks declare 8,388,608 on the SEC stack
+and 2,097,152 on the other two. Both were fixed at the source of the claim, and both are now
+computed rather than typed.
+
+- **`function-count`.** Counts the `FUNCS` table out of the source and requires six published
+  claims across README, submission, judge brief and the Devpost form to agree (digits and English
+  number words both accepted), pins the per-stack cap wording in four places, and pins the
+  `E_DIV_ZERO` phrasing so "total functions" can never again be read as "division returns a number"
+  — it returns an error envelope, which is the honest version of the claim.
+- **`gate-tiers`.** Adding a check silently invalidated "16 checks by default, 18 with `--full`" in
+  three documents and the blog's counter-exercise sentence. The gate's own size is now derived from
+  the registry (18 default, 20 full) and every surface quoting it must agree — including the
+  `18/18` / `18/20` / `20/20` triples that differ by tier. This is the third instance of the same
+  failure mode in this project: a number about the repository living in prose next to the repository.
+- Default tier 16 → 18; full tier 18 → 20. Tests unchanged at 170, so suite counts needed no
+  reconciliation. Counter-exercises this round, each restored byte-for-byte: `14 → 16` in README
+  (FAIL function-count, names all fourteen), `Eighteen → Seventeen` in the blog and `18/18 → 17/17`
+  in the release checklist (both FAIL gate-tiers with the registry values in the message).
+

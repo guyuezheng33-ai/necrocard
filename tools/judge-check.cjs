@@ -321,6 +321,57 @@ check("video-endcard", "full", () => {
   return true;
 });
 
+/* The map card's function count is a published claim in five places, but nothing derived it from
+   the code: docs said "sixteen" while FUNCS had fourteen. Count the whitelist from the source and
+   require every claim to agree. Same for the fetch body cap: it is per-stack, not a fixed 8 MB. */
+const NUMBER_WORDS = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
+  eighteen: 18, nineteen: 19, twenty: 20,
+};
+function countOf(token) {
+  if (/^\d+$/.test(token)) return Number(token);
+  return NUMBER_WORDS[token.toLowerCase()] ?? null;
+}
+
+check("function-count", "default", () => {
+  const dsl = read("src/core/dsl.ts");
+  const table = dsl.match(/const FUNCS[^=]*=\s*\{([\s\S]*?)\n\};/);
+  if (!table) return "cannot locate the FUNCS table in src/core/dsl.ts";
+  const names = [...table[1].matchAll(/^  ([a-z][a-z0-9_]*):\s*\{/gm)].map((m) => m[1]);
+  if (!names.length) return "FUNCS table parsed as empty";
+  const claims = [
+    ["README.md", /over (\d+|[A-Za-z]+) whitelisted functions/],
+    ["docs/devpost-form.md", /over (\d+|[A-Za-z]+) arithmetic and string functions/],
+    ["docs/devpost-form.md", /plus (\d+|[A-Za-z]+) arithmetic functions/],
+    ["docs/judge-brief.md", /plus (\d+|[A-Za-z]+) arithmetic functions/],
+    ["docs/submission.md", /over (\d+|[A-Za-z]+) whitelisted functions/],
+    ["docs/submission.md", /(\d+|[A-Za-z]+) total functions/],
+  ];
+  for (const [file, re] of claims) {
+    const m = read(file).match(re);
+    if (!m) return `${file} has no function-count claim matching ${re}`;
+    const n = countOf(m[1]);
+    if (n === null) return `${file} says '${m[1]}' functions, which is not a number`;
+    if (n !== names.length) return `${file} says ${n} functions but FUNCS has ${names.length} (${names.join(", ")})`;
+  }
+  // "Every function is total" must not be read as "division returns a number": it returns an error envelope.
+  const totalClaims = [
+    ["docs/submission.md", /division by zero returns an `E_DIV_ZERO` error envelope/],
+    ["docs/devpost-form.md", /division by zero returns an `E_DIV_ZERO` error envelope/],
+    ["docs/judge-brief.md", /division by zero always returns an `E_DIV_ZERO` error envelope/],
+  ];
+  for (const [file, re] of totalClaims) if (!re.test(read(file))) return `${file} lost the E_DIV_ZERO wording`;
+  const caps = [
+    ["README.md", /per-stack body cap \(8 MB SEC, 2 MB others\)/],
+    ["docs/devpost-form.md", /per-stack body cap \(8 MB on the SEC stack, 2 MB on the other two\)/],
+    ["docs/judge-brief.md", /per-stack body cap\s*\(8 MB on the SEC stack, 2 MB on the other two\)/],
+    ["docs/submission.md", /per-stack body cap:\s*8 MB on the SEC stack, 2 MB on the other two/],
+  ];
+  for (const [file, re] of caps) if (!re.test(read(file))) return `${file} lost the per-stack body cap wording`;
+  return { pass: true, note: `${names.length} whitelisted functions derived from FUNCS (${names.join(", ")}); body cap and E_DIV_ZERO wording pinned` };
+});
+
 /* Word-numbers in the video voice-over are claims too. `suite-counts` reads digits; the VO speaks
    them ("twenty-four properties", "sixty-nine tasks"), so a count change could drift the recorded
    audio silently. This check converts the spoken numbers back to integers and compares. */
@@ -380,6 +431,40 @@ check("voice-counts", "default", () => {
     }
   }
   return { pass: true, note: `VO numbers match: ${spoken.checks} checks, ${spoken.properties} properties @${runs} runs, ${spoken.defects} defects, ${spoken["EARS requirements"]} requirements, ${spoken.tasks} tasks, ${spoken["steering docs"]} steering docs` };
+});
+
+/* The gate's own size is a claim too. Adding a check silently invalidated "16 checks by default,
+   18 with --full" in three documents and the blog's counter-exercise sentence, so the count is now
+   derived from the registry and every surface that quotes it must agree. Two numbers matter:
+   default (D) and full (D + the tier-gated ones, F). A `--full` run before the placeholders are
+   filled shows D/F; after they are filled it shows F/F. */
+check("gate-tiers", "default", () => {
+  const D = checks.filter((c) => c.tier === "default").length;
+  const F = checks.length;
+  const num = (token) => {
+    const n = countOf(token);
+    return n === null ? null : n;
+  };
+  const surfaces = [
+    ["docs/devpost-form.md", /The self-gate: (\S+) checks by default, (\S+) with `--full`/, [D, F]],
+    ["docs/devpost-form.md", /`node tools\/judge-check\.cjs --full` → \*\*(\S+)\/(\S+) PASS\*\*/, [F, F]],
+    ["docs/release.md", /judge-check\.cjs\s+→ (\S+)\/(\S+) PASS, exit 0/, [D, D]],
+    ["docs/release.md", /judge-check\.cjs --full\s+→ (\S+)\/(\S+) PASS, exit 1/, [D, F]],
+    ["docs/release.md", /门禁 (\S+) 项/, [D]],
+    ["docs/release.md", /judge-check\.cjs --full\s+# 期望 (\S+)\/(\S+) PASS/, [F, F]],
+    ["docs/blog-draft.md", /(\S+) checks, (\S+) counter-exercises\./, [D, D]],
+  ];
+  for (const [file, re, expected] of surfaces) {
+    const m = read(file).match(re);
+    if (!m) return `${file} has no gate-size claim matching ${re}`;
+    const got = m.slice(1).map(num);
+    if (got.some((n) => n === null)) return `${file} says '${m.slice(1).join("/")}', which is not a number`;
+    if (got.some((n, i) => n !== expected[i])) {
+      const want = expected.join("/");
+      return `${file} claims ${got.join("/")} but the gate is ${want} (registry: ${D} default, ${F} total)`;
+    }
+  }
+  return { pass: true, note: `gate size derived from the registry: ${D} default, ${F} full; every document that quotes it agrees` };
 });
 
 /* --------------------------------- runner -------------------------------- */

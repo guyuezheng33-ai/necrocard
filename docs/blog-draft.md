@@ -34,7 +34,7 @@ The fix was not "add three tests to make it 161 again." It was: stop hardcoding 
 
 To test the gate, I deleted the share button from the page. I expected one failure — the check that looks for the share surface. I got two: the share check, and `FAIL suite-counts — 169/170`. The integration test also pinned the button; deleting it broke a real test, which broke the count, which broke the gate. That double failure is the strongest evidence I have that the gate is measuring the repository and not my intentions.
 
-I did the same exercise for every check afterwards: break it on purpose, confirm it fails with a named message and a non-zero exit, then restore the file byte-for-byte and confirm green again. Sixteen checks, sixteen counter-exercises. A check that has never failed is a comment.
+I did the same exercise for every check afterwards: break it on purpose, confirm it fails with a named message and a non-zero exit, then restore the file byte-for-byte and confirm green again. Eighteen checks, eighteen counter-exercises. A check that has never failed is a comment.
 
 ## What the gate cannot do
 

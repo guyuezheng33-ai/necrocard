@@ -35,8 +35,9 @@ stack's cards as tools, calls one, and gets JSON back. `necrocard_manifest` tell
 stack contains and which card to call first.
 
 **4. What stops a card from going rogue?**
-Four kinds only. `fetch` is allowlisted by host, https-only, 15 s timeout, 8 MB cap, no cross-host
-redirects. `map` has no JavaScript at all — a closed pipeline plus sixteen arithmetic functions.
+Four kinds only. `fetch` is allowlisted by host, https-only, 15 s timeout, a per-stack body cap
+(8 MB on the SEC stack, 2 MB on the other two), no cross-host redirects. `map` has no JavaScript at
+all — a closed pipeline plus fourteen arithmetic functions.
 `compose` output is validated against a JSON schema and retried. `render` cannot feed another card.
 Six escape attempts are filed as tests in `tests/unit/security.test.ts` — plain http on an allowlisted
 host, a suffix look-alike host, loopback/link-local addresses, a 302 pointing inward, an oversized
@@ -52,7 +53,7 @@ No exceptions cross the tool boundary, so an agent never sees a stack trace as a
 **6. Is the maths trustworthy?**
 `assign` expressions are parsed by a real tokenizer + recursive-descent parser (no `eval`), evaluated
 by total functions, and rounded to four decimals. 24 property tests assert invariants such as
-"a filter can never add rows", "median stays inside min/max", "division by zero is always a value".
+"a filter can never add rows", "median stays inside min/max", "division by zero always returns an `E_DIV_ZERO` error envelope, never a throw".
 
 **7. Reproducibility?**
 A run is recorded as a `RunRecord`: ordered steps, outputs, timings, token count, model id. With a

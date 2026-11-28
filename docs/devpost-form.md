@@ -41,7 +41,7 @@ In 2026 they do. An MCP tool is exactly "one unit of work, declarable, callable 
 ## 6. What it does
 
 ```
-NecroCard is a studio and a tool server. You write a stack as one JSON file: cards of four kinds only — fetch (an allowlisted https host), map (a closed pipeline over sixteen arithmetic and string functions), compose (one model call whose output is schema-validated and retried), render (a printed note). The stack is validated before it runs, then executed card by card, with every intermediate value visible.
+NecroCard is a studio and a tool server. You write a stack as one JSON file: cards of four kinds only — fetch (an allowlisted https host), map (a closed pipeline over fourteen arithmetic and string functions), compose (one model call whose output is schema-validated and retried), render (a printed note). The stack is validated before it runs, then executed card by card, with every intermediate value visible.
 
 Run it three ways. `npm run studio` opens a 1-bit browser page at 127.0.0.1:4173 with the stack, its cards and the run log. `npm run demo -- --stack …` runs a stack headless and prints the note. `necrocard serve` exposes the stack over real stdio MCP, so Kiro, Claude Desktop or an IDE panel can call the cards as tools and get JSON back.
 
@@ -67,7 +67,7 @@ Three, in ascending order of difficulty.
 
 The look. A 1-bit interface without bitmaps means the whole page is drawn live from three colours — ink #0B0B0B, paper #F4F0E6, accent #B6461E. My first accent (#C4562A) measured 3.92:1 against paper. The gate refused it; I changed the colour, not the floor.
 
-The DSL. Cards must be declarative data a non-developer can edit, which rules out `eval`. So `assign` expressions go through a real tokenizer and recursive-descent parser and are evaluated by total functions — division by zero returns a value, not a throw. `tests/unit/static-guards.test.ts` reads the source and refuses `eval`, `new Function` or `node:vm`, so "no arbitrary JavaScript" is checked rather than asserted.
+The DSL. Cards must be declarative data a non-developer can edit, which rules out `eval`. So `assign` expressions go through a real tokenizer and recursive-descent parser and are evaluated by total functions — division by zero returns an `E_DIV_ZERO` error envelope, never a thrown exception. `tests/unit/static-guards.test.ts` reads the source and refuses `eval`, `new Function` or `node:vm`, so "no arbitrary JavaScript" is checked rather than asserted.
 
 The claims. A hackathon repo drifts from its own README within hours. So I wrote a zero-dependency gate that recomputes every published number from the files and the real suite — `npm run judge:check`. It fails the build when the README, the submission text and the engine disagree. It has rejected my own work more than once, which is the only reason I trust it.
 ```
@@ -77,7 +77,7 @@ The claims. A hackathon repo drifts from its own README within hours. So I wrote
 ```
 170 checks (126 unit, 24 property at 60 runs each, 20 integration) across 23 files, all green; property tests caught six real defects, two of which would have broken any realistic stack (`docs/pbt-findings.md`).
 
-The self-gate: 16 checks by default, 18 with `--full`, and every one of them has been broken on purpose to confirm it fails loudly, then restored byte-for-byte.
+The self-gate: 18 checks by default, 20 with `--full`, and every one of them has been broken on purpose to confirm it fails loudly, then restored byte-for-byte.
 
 Security that is tested, not promised: six escape attempts filed as tests — plain http on an allowlisted host, a suffix look-alike host, loopback, a 302 pointing inward, an oversized body, a hung upstream — each must fail closed.
 
@@ -119,7 +119,7 @@ Kiro carried the definition of done, not the typing. 67 EARS requirements, a des
 ### (3) Technological implementation — the part a judge can measure
 
 ```
-Four card types only, no fifth. `fetch` is allowlisted by host, https-only, 15 s timeout, 8 MB cap, no cross-host redirects. `map` has no JavaScript at all: a closed pipeline plus sixteen arithmetic functions. `compose` output is validated against a schema and retried. `render` cannot feed another card. Expressions are parsed by a tokenizer and recursive-descent parser, never `eval`, and evaluated by total functions rounded to four decimals. 170 checks across 23 files: 126 unit, 24 property at 60 runs each, 20 integration — including six escape attempts and a real-stdio MCP round trip.
+Four card types only, no fifth. `fetch` is allowlisted by host, https-only, 15 s timeout, a per-stack body cap (8 MB on the SEC stack, 2 MB on the other two), no cross-host redirects. `map` has no JavaScript at all: a closed pipeline plus fourteen arithmetic functions. `compose` output is validated against a schema and retried. `render` cannot feed another card. Expressions are parsed by a tokenizer and recursive-descent parser, never `eval`, and evaluated by total functions rounded to four decimals. 170 checks across 23 files: 126 unit, 24 property at 60 runs each, 20 integration — including six escape attempts and a real-stdio MCP round trip.
 ```
 **证据：** `npm test` → 170；`tests/unit/security.test.ts`；`tests/unit/static-guards.test.ts`。
 
@@ -171,7 +171,7 @@ LinkedIn:        <你的 LinkedIn 公开主页链接>
 ## 15. 提交前最后一眼
 
 - [ ] 三个 URL 已填（`node tools/fill-submission.cjs` 应输出 4 行 OK）
-- [ ] `node tools/judge-check.cjs --full` → **18/18 PASS**（不是 17：默认档 16 项 + 只在此档运行的 2 项）
+- [ ] `node tools/judge-check.cjs --full` → **20/20 PASS**（全档 20 项 = 默认档 18 + 只在此档运行的 2 项；占位符未填时是 18/20）
 - [ ] Category 三勾：Resurrection + Best Student Project + Best Demo
 - [ ] 视频公开可访问（非 unlisted）、无第三方品牌、无原始 payload 上镜
 - [ ] demo URL 现在能打开，且现在打开就是成品

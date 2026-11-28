@@ -167,8 +167,8 @@ the whole chain. Errors come back as `{ code, message, hint, card }`, never as a
 
 | kind | does | guarantees |
 | --- | --- | --- |
-| `fetch` | HTTP GET/POST or a local `file:data/...` read | host allowlist, https only, 15 s timeout, 8 MB cap, no cross-host redirects |
-| `map` | `select` pipelines (`pick/filter/sort/take/pluck/flat/count`) + `assign` arithmetic over 16 whitelisted functions | no JS, no `eval`, total functions, 4-decimal rounding |
+| `fetch` | HTTP GET/POST or a local `file:data/...` read | host allowlist, https only, 15 s timeout, per-stack body cap (8 MB SEC, 2 MB others), no cross-host redirects |
+| `map` | `select` pipelines (`pick/filter/sort/take/pluck/flat/count`) + `assign` arithmetic over 14 whitelisted functions | no JS, no `eval`, total functions, 4-decimal rounding |
 | `compose` | one model call, validated against `outputSchema`, retried | schema-checked, token-budgeted, deterministic under a fixture model |
 | `render` | markdown/metric card | presentation sink: it can never feed another card |
 
