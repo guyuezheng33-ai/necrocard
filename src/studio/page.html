@@ -323,7 +323,12 @@ async function loadStacks() {
     sel.appendChild(opt);
   }
   if (data.stacks.length === 0) { setStatus("fail", "no stacks"); return; }
-  await loadStack(data.stacks[0].path);
+  // Land on the stack whose note carries real open data, so the snapshot opens on a finished
+  // product rather than on a blank panel. Fall back to whatever sorts first.
+  const landing = data.stacks.find((s) => s.path === "resale-scan.stack.json") ?? data.stacks[0];
+  await loadStack(landing.path);
+  sel.value = landing.path;
+  if (BAKED && BAKED.runs && BAKED.runs[landing.path + "|"]) await runAll();
 }
 
 async function loadStack(path) {

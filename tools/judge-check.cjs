@@ -292,8 +292,21 @@ check("offline-fonts", "default", () => {
 });
 
 check("demo-includes-resale", "default", () => {
-  if (!read("demo/index.html").includes("resale-scan")) return "offline snapshot does not include the resale-scan stack; run npm run demo:export";
-  return true;
+  const demo = read("demo/index.html");
+  if (!demo.includes("resale-scan")) return "offline snapshot does not include the resale-scan stack; run npm run demo:export";
+  // The snapshot lands on resale-scan and auto-runs it, so the baked whole-run must exist and
+  // its last step must carry the printed note. An empty first screen is a scored defect.
+  const block = demo.match(/<script>window\.__NC_STATIC__ = ([\s\S]*?);<\/script>/);
+  if (!block) return "offline snapshot has no baked data block";
+  let baked;
+  try { baked = JSON.parse(block[1]); } catch { return "baked data block is not valid JSON"; }
+  const whole = baked.runs?.["resale-scan.stack.json|"];
+  if (!whole) return "snapshot bakes no whole-run for resale-scan; the landing page would open empty";
+  if (whole.ok !== true) return "the baked resale-scan run did not succeed";
+  const last = whole.record?.steps?.at?.(-1) ?? whole.record?.steps?.[whole.record.steps.length - 1];
+  if (typeof last?.outputs?.markdown !== "string") return "the baked run's last step carries no markdown note";
+  if (!last.outputs.markdown.includes("Singapore Open Data Licence")) return "the printed note lost its ODL attribution";
+  return { pass: true, note: "snapshot lands on resale-scan with a baked whole-run whose note carries the ODL line" };
 });
 
 check("submission-urls", "full", () => {

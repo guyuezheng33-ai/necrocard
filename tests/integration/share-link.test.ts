@@ -86,5 +86,20 @@ describe("share link surface", () => {
     expect(demo).toContain('id="shareBtn"');
     expect(demo).toContain('"sources"');
     expect(demo).toContain("resale-scan");
+
+    // "Opens on a finished product": the landing stack's whole run must be baked, and its last
+    // step must carry the printed note, or the judge's first screen is an empty panel.
+    const block = demo.match(/<script>window\.__NC_STATIC__ = ([\s\S]*?);<\/script>/);
+    const raw = block?.[1];
+    if (raw === undefined) throw new Error("demo has no baked data block");
+    const baked = JSON.parse(raw) as {
+      runs: Record<string, { ok: boolean; record: { steps: { outputs?: { markdown?: string } }[] } }>;
+    };
+    const whole = baked.runs["resale-scan.stack.json|"];
+    if (whole === undefined) throw new Error("demo has no baked whole-run for the landing stack; run npm run demo:export");
+    expect(whole.ok).toBe(true);
+    const last = whole.record.steps[whole.record.steps.length - 1];
+    if (last?.outputs?.markdown === undefined) throw new Error("the baked run's last step carries no markdown note");
+    expect(last.outputs.markdown).toContain("Singapore Open Data Licence");
   });
 });

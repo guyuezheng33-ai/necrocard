@@ -189,7 +189,7 @@ data/          bundled CSVs + provenance (data/README.md)
 tools/         hook guard · provenance fetch · studio smoke · judge:check gate
 .kiro/         specs (requirements/design/tasks) + steering + hooks + agents + settings/mcp.json
 tests/         unit · property (24 properties) · integration (in-memory + real stdio MCP)
-docs/          judge Q&A, Kiro usage log, property-test findings
+docs/          judge Q&A, Kiro usage log, property-test findings, release checklist
 ```
 
 ## Kiro usage (the 20% that is fully controllable)
