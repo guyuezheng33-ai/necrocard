@@ -109,7 +109,7 @@ node tools/judge-check.cjs --full     # 期望 18/18 PASS, exit 0
 
 - **Category 三勾**：Resurrection（主）+ Best Student Project + Best Demo。少勾一个就等于放弃那个奖。
 - **Testing instructions**（§13）：Devpost 必填，照粘即可。
-- **学生信息**（§14）：填 NTU 全称与学位全名；提前把在读证明/学生证截图存在手边，评审可能抽查。
+- **学生信息**（§14）：填 NTU 全称与学位全名，**LinkedIn 别漏**；在读证明/学生证提前截图存好。提交前再确认当前仍是在读状态 —— 已毕业或无法证明在读，学生奖资格直接不成立，这条比代码更硬。
 - **视频与链接**：与 B-4 填进仓库的三个 URL 必须完全一致。
 
 ### B-6 Blog 帖（2h，可选但性价比高）

@@ -155,15 +155,18 @@ To see the tool surface an agent sees: npx tsx src/cli.ts serve --stack examples
 
 ## 14. 学生身份 / 在读信息（Devpost 的 Student 附加奖字段）
 
+> 规则要点：学生奖**每条目一名、按类别评选**；**团队每位成员都必须是在读学生**，主办方可能抽查在读证明。你是 solo，成员只有你一人，所以这些字段都填你自己。
+
 ```
 Name:            <你的全名>
+Student email:   <学校邮箱，优先用 @e.ntu.edu.sg / @ntu.edu.sg>
 School:          Nanyang Technological University (NTU), Singapore
 Program:         <学位全称，例：Master of Science in Artificial Intelligence>
 Year / stage:    <例：Year 1, full-time>
-Student email:   <学校邮箱，优先用 @e.ntu.edu.sg / @ntu.edu.sg>
 Expected grad:   <例：2027-06>
+LinkedIn:        <你的 LinkedIn 公开主页链接>
 ```
-> 抽查提示：评审可能要求提供在读证明（成绩单 / 在读证明信 / 学生证），提前截图存好。
+> 抽查提示：评审可能要求提供在读证明（成绩单 / 在读证明信 / 学生证），提前截图存好。提交前再次确认当前仍是在读状态；已毕业或无法证明在读，学生奖资格直接不成立。
 
 ## 15. 提交前最后一眼
 
