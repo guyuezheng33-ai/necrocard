@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+/**
+ * judge:check — the repo's own gate. Zero dependencies, Node built-ins only.
+ *
+ * Default tier: repository integrity. Every claim a judge can verify in one command is
+ * re-verified here, against the files and the real test suite, not against memory.
+ * --full adds submission-readiness items that only turn green when the human fills in
+ * the public URLs (Devpost form time), so the default tier can stay green during the build.
+ *
+ * Usage: node tools/judge-check.cjs [repoRoot] [--full]
+ * Exit 0 = every check in the selected tier passed; exit 1 = at least one refused.
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { spawnSync } = require("node:child_process");
+
+const argv = process.argv.slice(2);
+const full = argv.includes("--full");
+const root = path.resolve(argv.find((a) => !a.startsWith("--")) ?? process.cwd());
+
+const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
+const exists = (rel) => fs.existsSync(path.join(root, rel));
+const readJson = (rel) => JSON.parse(read(rel));
+
+/* ----------------------------- WCAG contrast ----------------------------- */
+
+function luminance(hex) {
+  const c = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/* ------------------------------- the checks ------------------------------ */
+
+const checks = [];
+const check = (id, tier, fn) => checks.push({ id, tier, fn });
+
+check("hooks-claim", "default", () => {
+  const readme = read("README.md");
+  if (/Hooks, custom agents and powers are \*not\* claimed/.test(readme)) {
+    return "README still says hooks/agents are not claimed while .kiro/hooks and .kiro/agents exist";
+  }
+  const hooks = fs.readdirSync(path.join(root, ".kiro/hooks")).filter((f) => f.endsWith(".json"));
+  const agents = fs.readdirSync(path.join(root, ".kiro/agents")).filter((f) => f.endsWith(".md"));
+  if (hooks.length < 3) return `expected >=3 hooks, found ${hooks.length}`;
+  if (agents.length < 1) return "expected >=1 custom agent definition";
+  if (!/PreToolUse/.test(readme)) return "README does not name the PreToolUse gate it ships";
+  for (const f of hooks) JSON.parse(read(path.join(".kiro/hooks", f)));
+  return true;
+});
+
+check("pbt-catalog", "default", () => {
+  const findings = read("docs/pbt-findings.md");
+  const declared = findings.match(/(\d+) properties \(P01–P(\d+)\)/);
+  if (!declared) return "pbt-findings header does not declare 'N properties (P01–PN)'";
+  const n = Number(declared[1]);
+  if (Number(declared[2]) !== n) return `header says ${n} properties but catalogue ends at P${declared[2]}`;
+  for (let i = 1; i <= n; i += 1) {
+    const id = `P${String(i).padStart(2, "0")}`;
+    if (!findings.includes(`| ${id} |`)) return `catalogue missing ${id}`;
+  }
+  let actual = 0;
+  for (const f of fs.readdirSync(path.join(root, "tests/property"))) {
+    if (f.endsWith(".test.ts")) actual += (read(path.join("tests/property", f)).match(/it\("P\d+/g) ?? []).length;
+  }
+  if (actual !== n) return `docs declare ${n} properties, tests/property contains ${actual}`;
+  return true;
+});
+
+check("kiro-tracked", "default", () => {
+  const git = spawnSync("git", ["ls-files", ".kiro"], { cwd: root, encoding: "utf8" });
+  if (git.status !== 0) return "git ls-files .kiro failed";
+  if (!git.stdout.trim()) return ".kiro is not tracked — judges check for it";
+  const ignore = read(".gitignore").split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith("#"));
+  if (ignore.some((l) => l.replace(/\/$/, "") === ".kiro")) return ".gitignore excludes .kiro";
+  return true;
+});
+
+check("license-mit", "default", () => {
+  if (!exists("LICENSE")) return "LICENSE missing";
+  if (!/MIT License/.test(read("LICENSE"))) return "LICENSE is not MIT";
+  return true;
+});
+
+check("mcp-config", "default", () => {
+  if (!exists(".kiro/settings/mcp.json")) return ".kiro/settings/mcp.json missing (README tells judges to create it; ship it instead)";
+  const cfg = readJson(".kiro/settings/mcp.json");
+  const servers = Object.values(cfg.mcpServers ?? {});
+  if (servers.length === 0) return "mcp.json registers no server";
+  if (!servers.some((s) => Array.isArray(s.args) && s.args.includes("serve"))) return "no registered server runs 'serve'";
+  return true;
+});
+
+check("hook-wiring", "default", () => {
+  const hooks = readJson(".kiro/hooks/pbt-on-stop.json").hooks ?? [];
+  if (!hooks.some((h) => /judge-check/.test(h.action?.command ?? ""))) {
+    return "pbt-on-stop hook does not run judge-check — the gate is not wired into the Kiro loop";
+  }
+  return true;
+});
+
+check("contrast-pinned", "default", () => {
+  const steering = read(".kiro/steering/design-system-1bit.md");
+  const tokens = steering.match(/`#[0-9A-Fa-f]{6}`/g)?.map((s) => s.slice(1, -1)) ?? [];
+  if (tokens.length < 3) return "steering does not pin three colour tokens";
+  const [ink, paper, accent] = tokens;
+  const page = read("src/studio/page.html");
+  for (const [name, want] of [["ink", ink], ["paper", paper], ["accent", accent]]) {
+    const got = page.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6})`))?.[1];
+    if (!got || got.toLowerCase() !== want.toLowerCase()) return `page.html --${name}=${got} drifted from steering ${want} (colours are pinned, do not restyle)`;
+  }
+  const ap = contrast(accent, paper);
+  const ip = contrast(ink, paper);
+  if (ap < 4.5) return `accent/paper ${ap.toFixed(2)}:1 < 4.5:1 floor`;
+  if (ip < 7) return `ink/paper ${ip.toFixed(2)}:1 < 7:1 body floor`;
+  return { pass: true, note: `measured accent/paper ${ap.toFixed(2)}:1, ink/paper ${ip.toFixed(2)}:1` };
+});
+
+check("suite-counts", "default", () => {
+  const tmp = path.join(os.tmpdir(), `necrocard-judge-${process.pid}.json`);
+  const run = spawnSync("npx", ["vitest", "run", "--reporter=json", `--outputFile=${tmp}`], {
+    cwd: root,
+    encoding: "utf8",
+    shell: true,
+    timeout: 240000,
+  });
+  let report;
+  try {
+    report = JSON.parse(fs.readFileSync(tmp, "utf8"));
+  } catch {
+    return `vitest produced no JSON report (exit ${run.status})`;
+  } finally {
+    try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+  }
+  if (report.numPassedTests !== report.numTotalTests) {
+    return `suite not green: ${report.numPassedTests}/${report.numTotalTests}`;
+  }
+  const byKind = { unit: 0, property: 0, integration: 0 };
+  for (const file of report.testResults ?? []) {
+    const kind = ["unit", "property", "integration"].find((k) => file.name.replace(/\\/g, "/").includes(`/tests/${k}/`));
+    if (kind) byKind[kind] += (file.assertionResults ?? []).filter((a) => a.status === "passed").length;
+  }
+  const total = report.numPassedTests;
+  const sum = byKind.unit + byKind.property + byKind.integration;
+  if (sum !== total) return `classified ${sum} tests but suite reports ${total}`;
+  const claims = [
+    ["README", read("README.md").match(/(\d+) passed · unit (\d+) · property (\d+) · integration (\d+)/)],
+    ["README quick start", read("README.md").match(/# (\d+) unit \/ property \/ integration checks/)],
+    ["judge-brief", read("docs/judge-brief.md").match(/# (\d+) checks/)],
+    ["submission", read("docs/submission.md").match(/(\d+) checks, all green/)],
+    ["video-script", read("docs/video-script.md").match(/(\d+) checks\./)],
+  ];
+  for (const [where, m] of claims) {
+    if (!m) return `${where}: no test-count claim found to reconcile`;
+    if (Number(m[1]) !== total) return `${where} claims ${m[1]} checks, suite has ${total}`;
+    if (m.length === 5) {
+      const [, , u, p, i] = m.map(Number);
+      if (u !== byKind.unit || p !== byKind.property || i !== byKind.integration) {
+        return `${where} claims ${u}/${p}/${i}, suite has ${byKind.unit}/${byKind.property}/${byKind.integration}`;
+      }
+    }
+  }
+  const sub = read("docs/submission.md").match(/\*\*(\d+) unit\*\*, \*\*(\d+) property\*\*[^]*?\*\*(\d+) integration\*\*/);
+  if (!sub) return "submission: per-kind claim not found";
+  if (Number(sub[1]) !== byKind.unit || Number(sub[2]) !== byKind.property || Number(sub[3]) !== byKind.integration) {
+    return `submission per-kind claim ${sub[1]}/${sub[2]}/${sub[3]} != ${byKind.unit}/${byKind.property}/${byKind.integration}`;
+  }
+  return { pass: true, note: `measured ${total} = ${byKind.unit} unit + ${byKind.property} property + ${byKind.integration} integration` };
+});
+
+check("data-attribution", "default", () => {
+  if (!exists("data/hdb-resale-bedok.csv")) return "frozen HDB slice missing";
+  const dataReadme = read("data/README.md");
+  const notice = read("NOTICE");
+  const stack = read("examples/resale-scan.stack.json");
+  for (const [where, text] of [["data/README.md", dataReadme], ["NOTICE", notice], ["resale-scan stack", stack]]) {
+    if (!text.includes("Singapore Open Data Licence")) return `${where} missing ODL attribution`;
+  }
+  if (!/accessed on \d{4}-\d{2}-\d{2}/.test(dataReadme)) return "data/README.md missing access date";
+  if (!stack.includes("https://data.gov.sg/open-data-licence")) return "rendered page would not carry the licence URL";
+  if (!exists("tools/fetch-hdb-slice.cjs")) return "provenance regeneration script missing";
+  return true;
+});
+
+check("trademark-claims", "default", () => {
+  const video = read("docs/video-script.md");
+  if (/\bApple\b/i.test(video)) return "video script names a third-party trademark (video hard rule)";
+  const notice = read("NOTICE");
+  if (/do not appear in the product UI, the video, or the submission materials/.test(notice)) {
+    return "NOTICE claims marks are absent from submission materials, but docs name the company factually";
+  }
+  return true;
+});
+
+check("task-count", "default", () => {
+  const tasks = read(".kiro/specs/necrocard/tasks.md");
+  const max = Math.max(...[...tasks.matchAll(/\bT(\d+)\b/g)].map((m) => Number(m[1])));
+  for (const [where, re] of [
+    ["README", /(\d+) numbered tasks/],
+    ["submission", /\*\*(\d+) numbered tasks\*\*/],
+  ]) {
+    const text = where === "README" ? read("README.md") : read("docs/submission.md");
+    const m = text.match(re);
+    if (!m) return `${where}: no task-count claim found`;
+    if (Number(m[1]) !== max) return `${where} claims ${m[1]} tasks, tasks.md ends at T${max}`;
+  }
+  return { pass: true, note: `tasks.md ends at T${max}, docs agree` };
+});
+
+check("spec-count", "default", () => {
+  const req = read(".kiro/specs/necrocard/requirements.md");
+  const ids = new Set([...req.matchAll(/\*\*(R\d+\.\d+)\*\*/g)].map((m) => m[1]));
+  const n = ids.size;
+  for (const [where, text, re] of [
+    ["README", read("README.md"), /(\d+) EARS requirements/],
+    ["submission", read("docs/submission.md"), /\*\*(\d+) EARS requirements\*\*/],
+    ["judge-brief", read("docs/judge-brief.md"), /(\d+) EARS requirements/],
+  ]) {
+    const m = text.match(re);
+    if (!m) return `${where}: no requirement-count claim found`;
+    if (Number(m[1]) !== n) return `${where} claims ${m[1]} EARS requirements, requirements.md defines ${n}`;
+  }
+  return { pass: true, note: `requirements.md defines ${n} EARS requirements, docs agree` };
+});
+
+check("offline-fonts", "default", () => {
+  for (const page of ["src/studio/page.html", "demo/index.html"]) {
+    if (!exists(page)) return `${page} missing`;
+    if (!read(page).includes("@font-face")) return `${page} has no @font-face — offline viewers lose the 1-bit display face`;
+  }
+  return true;
+});
+
+check("demo-includes-resale", "default", () => {
+  if (!read("demo/index.html").includes("resale-scan")) return "offline snapshot does not include the resale-scan stack; run npm run demo:export";
+  return true;
+});
+
+check("submission-urls", "full", () => {
+  const sub = read("docs/submission.md");
+  const holes = ["<GitHub URL>", "<static URL>", "<YouTube URL>"].filter((h) => sub.includes(h));
+  if (holes.length) return `submission.md still has placeholders: ${holes.join(", ")}`;
+  return true;
+});
+
+check("video-endcard", "full", () => {
+  if (read("docs/video-script.md").includes("<user>")) return "video end card still has <user> placeholder";
+  return true;
+});
+
+/* --------------------------------- runner -------------------------------- */
+
+let passed = 0;
+const selected = checks.filter((c) => full || c.tier === "default");
+for (const c of selected) {
+  let result;
+  try {
+    result = c.fn();
+  } catch (e) {
+    result = `threw: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  const ok = result === true || (typeof result === "object" && result !== null && result.pass === true);
+  if (ok) {
+    passed += 1;
+    const note = typeof result === "object" && result !== null ? result.note : undefined;
+    console.log(`PASS ${c.id}${note ? ` — ${note}` : ""}`);
+  } else {
+    console.log(`FAIL ${c.id} — ${typeof result === "object" ? JSON.stringify(result) : result}`);
+  }
+}
+console.log(`judge:check ${passed}/${selected.length} PASS (tier=${full ? "full" : "default"})`);
+process.exit(passed === selected.length ? 0 : 1);

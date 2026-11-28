@@ -28,7 +28,7 @@ no free-form code, and every function total — that is the whole constraint."
 **Screen:** terminal, `npm run demo -- --stack examples/filings-grimoire.stack.json`, wait for the
 four `ok` lines and the printed memo.
 
-**VO:** "This stack pulls Apple's XBRL facts from SEC EDGAR. Fetch card: a real request. Map card:
+**VO:** "This stack pulls a real company's XBRL facts from SEC EDGAR. Fetch card: a real request. Map card:
 revenue, R&D intensity, year-over-year — arithmetic only, no model. Compose card: the one place a
 model writes prose, and it may only cite the numbers it was given. Render card: the page."
 
@@ -65,7 +65,7 @@ failure with a hint, and the run log shows exactly which card stopped the chain.
 
 **Screen:** terminal, `npm test`, let the property-test block scroll past, then stop on the summary.
 
-**VO:** "158 checks. Twenty-four of them are properties, sixty runs each, and they found six real
+**VO:** "161 checks. Twenty-four of them are properties, sixty runs each, and they found six real
 defects — including a map card that could not see its own inputs and an MCP call that silently
 dropped an argument. Both are fixed and pinned."
 
@@ -74,8 +74,8 @@ dropped an argument. Both are fixed and pinned."
 **Screen:** editor, `.kiro/specs/necrocard/requirements.md` (R1–R10 visible), then
 `.kiro/steering/design-system-1bit.md`, then `design.md` §15.
 
-**VO:** "Kiro's spec and steering files were the contract: thirty-four requirements, three steering
-docs, sixty tasks. Where the code and the spec disagreed, section fifteen says which one won —
+**VO:** "Kiro's spec and steering files were the contract: sixty-six requirements, three steering
+docs, sixty-six tasks. Where the code and the spec disagreed, section fifteen says which one won —
 including the Kiro features this build did not use."
 
 ## 2:30–2:45 — close
@@ -95,7 +95,7 @@ reviewer can check. That is the resurrection."
 2. Kill any API key in the environment so the run is deterministic (`Remove-Item Env:OPENAI_API_KEY`).
 3. Have the studio already running before recording starts (`npx tsx src/cli.ts studio`).
 4. Record system audio only if you speak live; otherwise mute and add VO in post. No music.
-5. Frame must contain no Apple/HyperCard wordmark, no macOS wallpaper with a logo, no browser tabs
+5. Frame must contain no third-party wordmark, no OS wallpaper with a logo, no browser tabs
    with third-party brands.
 6. Export at 1080p, upload as **public**, confirm it plays logged out before pasting the link.
 7. Re-watch at 1× with the sound off: every spoken number must appear on screen.

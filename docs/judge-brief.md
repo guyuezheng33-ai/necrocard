@@ -4,10 +4,12 @@ Three commands reproduce everything:
 
 ```bash
 npm install
-npm test                                                        # 158 checks, ~6 s
+npm test                                                        # 161 checks, ~6 s
 npm run test:coverage                                            # 84% statements, floors enforced
 npm run demo -- --stack examples/filings-grimoire.stack.json     # live SEC EDGAR, real revenue
+npm run demo -- --stack examples/resale-scan.stack.json          # frozen HDB open-data slice, offline
 npm run demo -- --stack examples/greenhouse-ward.stack.json --dry-run   # same numbers, no record
+npm run judge:check                                              # the repo re-verifies its own claims
 npm run studio                                                   # browser UI, http://127.0.0.1:4173
 ```
 
@@ -60,20 +62,26 @@ fixed clock and fixture model the same inputs produce identical step outputs —
 `examples/filings-grimoire` fetches Apple's XBRL facts from `data.sec.gov` and computes revenue
 ($478.83B), R&D intensity (9.56%) and YoY growth (15.06%) from the raw filings payload.
 `examples/greenhouse-ward` reads a bundled CSV of 12 beds and prescribes an irrigation round.
+`examples/resale-scan` reads a frozen data.gov.sg slice of the 100 most recent Bedok HDB resale
+registrations (Nov 2026, Singapore ODL v1.0, attribution printed on the page) and computes median
+S$541,944, S$7,416.54/sqm and a 54-deal within-budget count — each pinned by an integration test.
 
 **9. How was Kiro actually used?**
-Spec first: 34 EARS requirements → design → 60 tasks, all in `.kiro/specs/necrocard/`. Three steering
+Spec first: 66 EARS requirements → design → 66 tasks, all in `.kiro/specs/necrocard/`. Three steering
 documents (design system, MCP contract, test policy) were constraints the code had to satisfy, not
 decoration. The MCP server is built with the official SDK and tested over real stdio. Property tests
 were run continuously; their findings are in `docs/pbt-findings.md`, including the six defects they
 caught: a map card blind to its own inputs; a DSL call that forced every argument to a number; CSV
 cells losing whitespace; a budget checked after the model was already paid; MCP calls silently
 ignoring undeclared arguments; and paths like `a..b` parsed as valid. Two of those six would have
-broken any realistic stack.
+broken any realistic stack. A fourth hook runs `npm run judge:check` when a session stops: the
+repo re-verifies every published count, the colour floors and the data attribution against the
+files and the real suite, and refuses to let a session end with the README and the engine
+disagreeing.
 
 **10. Does it hold up as a product?**
-Two complete stacks ship and run: financial filings → analyst note, and sensor CSV → duty slip. Both
-finish in under a second locally. Adding a card is one JSON object; adding a stack is one file.
+Three complete stacks ship and run: financial filings → analyst note, sensor CSV → duty slip, and
+a frozen HDB resale slice → buyer's screening note. All finish in under a second locally. Adding a card is one JSON object; adding a stack is one file.
 
 **11. Where does the design rule come from?**
 1-bit was a hardware constraint that became a discipline: three colours, zero radius, 2 px shadows
@@ -93,7 +101,8 @@ cheap.
 - Don't claim the LLM is optional in general. It is optional *per stack*: a stack with no `compose`
   card never calls a model, which is exactly why the demo can run offline.
 - **Don't claim Kiro features this repository does not contain — and don't undersell the ones it
-  does.** The repo carries spec, steering and task files, three hooks (including a `PreToolUse` gate
-  that blocks manifest writes, with both the block and the allow in `docs/img/kiro-hook-*.png`), and
+  does.** The repo carries spec, steering and task files, four hooks in three files (typecheck on
+  save; the property suite and `judge:check` on stop; a `PreToolUse` gate that blocks manifest
+  writes, with both the block and the allow in `docs/img/kiro-hook-*.png`), and
   one custom agent scoped to `read`. It has no powers, because none were run. `docs/kiro-log.md`
   records each surface when it landed; a judge who reads it finds the same story the video tells.

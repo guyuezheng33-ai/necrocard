@@ -19,7 +19,8 @@
     "demo": "tsx src/cli.ts run",
     "studio": "tsx src/cli.ts studio",
     "demo:export": "tsx src/studio/export.ts",
-    "schema:dump": "tsx src/cli.ts schema"
+    "schema:dump": "tsx src/cli.ts schema",
+    "judge:check": "node tools/judge-check.cjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.19.0",

@@ -31,7 +31,7 @@ inclusion: always
 ## 无障碍底线
 - 全流程可用键盘完成；可交互元素有 `:focus-visible` 2px 实心描边。
 - 运行结果容器必须有 `aria-live="polite"`。
-- 1-bit 下对比度必须 ≥ 7:1（ink on paper 是 19:1，不要为了"灰一点"降到 4:1 以下）。
+- 正文（ink on paper）对比度 ≥ 7:1，实测 17.3:1；accent 只作状态色/大字/描边，accent on paper 下限 4.5:1，实测 4.75:1。**不改这三个色值**；任何状态的文字对比度低于 4.5:1 即缺陷。
 
 ## 文案
 - 所有可见文案用英文，句子短、动词开头。禁止 lorem、禁止 "Coming soon"。

@@ -8,6 +8,8 @@ const CANNED: Record<string, string> = {
   risk: "These figures cannot show demand elasticity, channel mix, or competitor pricing. Read them as arithmetic, not as a forecast.",
   diagnosis:
     "Dry beds cluster on the south row after the last cycle. The worst bed sits well under threshold, so root-zone moisture, not the schedule, is the problem.",
+  reading:
+    "One town and one month of registrations is a screening sample, not the market. Read the median and the within-budget share as a pair: when the flat-type mix shifts, both move without any price change.",
 };
 
 const CANNED_LISTS: Record<string, string[]> = {
@@ -16,6 +18,10 @@ const CANNED_LISTS: Record<string, string[]> = {
     "Only the totals are measured here; the mix behind them is invisible.",
   ],
   action: ["Run a short drip on the flagged beds tonight, then re-check moisture at 06:00.", "Skip the north row; it is still above threshold."],
+  signals: [
+    "Compare the four-room median against the whole-slice median before judging a listing.",
+    "Re-run with a lower budget to see how fast the within-budget share shrinks.",
+  ],
 };
 
 function firstEnumValue(schema: JsonSchema): string | undefined {

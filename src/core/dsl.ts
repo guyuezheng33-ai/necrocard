@@ -333,7 +333,7 @@ class Parser {
   }
 
   private expr(): Result<Expr> {
-    let left = this.term();
+    const left = this.term();
     if (!left.ok) return left;
     let node = left.value;
     while (this.peek()?.t === "op" && (this.peek()?.v === "+" || this.peek()?.v === "-")) {
@@ -347,7 +347,7 @@ class Parser {
   }
 
   private term(): Result<Expr> {
-    let left = this.factor();
+    const left = this.factor();
     if (!left.ok) return left;
     let node = left.value;
     while (this.peek()?.t === "op" && (this.peek()?.v === "*" || this.peek()?.v === "/")) {

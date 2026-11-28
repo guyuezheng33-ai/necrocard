@@ -1,4 +1,4 @@
-# Tasks — NecroCard（D0–D8，48 项）
+# Tasks — NecroCard（D0–D8 + 增益迭代，66 项）
 
 勾选规则：**只有"完成判据"能当场演示或可被一条命令验证时才能打勾。** 估时按"专注工时"，不含环境折腾。
 
@@ -118,3 +118,16 @@
 | T58 | 隐身窗口 + 手机 4G + 无登录 三重验证 | 全通 |
 | T59 | 提交并截图留档 | 收到确认邮件 |
 | T60 | 提交后：uptime 监控至 2027-01-29；每周复查一次 | 监控在线 |
+
+## 增益迭代 · 11-28（T61–T66，提交文书之外的仓库工程）
+
+勾选规则同上：判据可被一条命令验证才打勾。这一批的目标是把评委五项标准里"可复核的真实数据 + Kiro 表面 + 自我门禁"补齐，不加装饰性功能。
+
+| # | 任务 | 需求 | 完成判据 | 状态 |
+|---|---|---|---|---|
+| T61 | 残留口径修正：README hooks 段与 judge-brief/submission 对齐；pbt-findings 补 P24；judge-qa 证据指针全部落到真实文件；商标声明改为"UI/视频无商标、文档指称性使用" | R7.5 R10.6 | `npm run judge:check` 口径项全绿 | [x] |
+| T62 | 第三示例栈 `resale-scan`：data.gov.sg HDB 切片冻结入 `data/`，ODL v1.0 署名进 NOTICE/README/渲染页 | R6.5 | `npx tsx src/cli.ts run --stack examples/resale-scan.stack.json --dry-run` 四卡 ok，数字与手算一致 | [x] |
+| T63 | 出处可复现：`tools/fetch-hdb-slice.cjs` 记录原始查询与投影；`data/README.md` 署名+重取命令 | R6.5 | 重跑脚本产出同构 CSV；集成测试钉住冻结切片基准 | [x] |
+| T64 | `resale-scan` 集成测试 ×3：基准数字、预算变体（以原始 CSV 为独立 oracle）、署名上页 | R6.5 R10.5 | `npx vitest run tests/integration/resale-scan.test.ts` 3 绿 | [x] |
+| T65 | `judge:check` 门禁入仓：`tools/judge-check.cjs` + package script + 挂进 `pbt-on-stop` hook；`.kiro/settings/mcp.json` 落地 | R10.3 R5.1 | 默认档全绿 exit 0；故意改坏一处 → exit 1 | [x] |
+| T66 | 离线字体与快照：OFL 字体内嵌 `@font-face`，`demo:export` 纳入 resale-scan；lint 清零 | R9.1 R8.3 | 断网打开 demo/index.html 字体不回落；`npm run lint` 0 告警 | [x] |

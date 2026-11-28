@@ -261,3 +261,57 @@ question as a different, narrower agent. Both were done in the IDE.
 
 Honesty note: this log records what has actually been done. Entries are added when a step completes,
 never pre-dated.
+
+## 2026-11-28 (T61–T66) — the gain pass, done outside the IDE
+
+Review, data and gate work, logged the same way as T-E/F/G: done outside Kiro on purpose. The Kiro
+surfaces it touches (hook file, `mcp.json`) are configuration the IDE loads; nothing here claims
+Kiro authored the pass.
+
+- **T61, residual claims.** `README.md` still said hooks/agents were "not claimed" after `3fe9343`
+  fixed the other two documents — the repo contradicted itself. The paragraph now states the three
+  hooks and the read-only agent, matching `judge-brief.md` and `submission.md`. `pbt-findings.md`
+  declared 23 properties while the suite has 24; the header and catalogue now carry P24 (map
+  recomputation idempotent under JSON round-trip). Every evidence pointer in `judge-qa.md` was
+  checked against the tree: pointers to files that do not exist (`design-notes.md`,
+  `usability-trial.md`, `00-charter.md`, `JUDGES.md`, state screenshots) were replaced with the
+  artefacts that do; the "20 properties / 3 bugs" answer became 24 / 6; the Crew claim became the
+  three hooks and the read-only agent that actually exist. The 11-26 log line "23 properties
+  written" is a dated historical record and was deliberately left alone.
+- **Trademark wording.** The video hard rule is about the frame and the audio, not about factual
+  prose. `video-script.md` no longer names the company in VO or checklist; `NOTICE` and
+  `judge-qa.md` now say precisely what is true: no marks in the product UI or the video, company
+  names in documentation are nominative references to public SEC filings under the README
+  disclaimer. The `runs/*.json` records were **not** edited: they are git-ignored local evidence,
+  and rewriting a recorded fetch output would manufacture replay drift — the integrity story
+  forbids it.
+- **Steering correction (spec vs measurement).** `design-system-1bit.md` claimed ink/paper 19:1
+  and a blanket ≥7:1 rule; measured WCAG values are ink/paper **17.30:1**, accent/paper **4.75:1**.
+  The rule now reads: body text ≥7:1, accent as state/large-text colour ≥4.5:1, the three hex
+  values pinned. No colour changed; the document stopped over-claiming. `judge:check` enforces
+  both floors and refuses any drift between steering tokens and `page.html`.
+- **T62–T64, third stack on public open data.** Decision: data.gov.sg HDB resale (Singapore ODL
+  v1.0, commercial reuse allowed, attribution template satisfied) over FAOSTAT (CC BY-NC-SA 3.0
+  IGO — NonCommercial + ShareAlike conflicts with an MIT repo and a commercialisation story).
+  `tools/fetch-hdb-slice.cjs` records the exact provenance query
+  (`resource_id=d_8b84c4ee58e3cfc0ece0d773c8ca6abc`, `filters={"town":"BEDOK"}`, `limit=100`,
+  `sort=month desc`); the API returns every cell as a string, so the projection writes numeric
+  columns bare and P23 types them. Frozen slice: 100 rows, all 2026-11, 9,113 bytes.
+  `examples/resale-scan.stack.json` (fetch→map→compose→render) runs offline: median **541,944**,
+  SGD/sqm **7,416.5371**, four-room share **38%**, within-budget (≤600k) **54**, priciest
+  **1,588,000** — all hand-checked against the raw payload before the stack was written. The ODL
+  attribution is a defaulted render input, so it prints on the page itself. R6.5 added; three
+  integration tests pin the baseline, recompute a budget variant from the raw CSV as an
+  independent oracle, and assert the attribution reaches the rendered markdown. The fixture
+  adapter gained canned `reading`/`signals` prose (qualitative only — it never invents numbers).
+- **T65, the repo's own gate.** `tools/judge-check.cjs` (zero deps) + `npm run judge:check`,
+  wired as a second Stop hook in `pbt-on-stop.json`. Default tier re-verifies 13 judge-facing
+  claims against files and the real suite (it runs vitest itself and reconciles every published
+  count); `--full` adds the submission-time URL checks. `.kiro/settings/mcp.json` now ships both
+  example servers instead of telling judges to write it. Counter-exercises run before committing:
+  breaking a pinned colour or a published count makes the gate exit 1 (recorded in the commit
+  message). The gate's first run caught its own bug — two checks treated failure strings as
+  passes — fixed before it was trusted.
+- **T66, offline fidelity.** OFL fonts embedded as `@font-face` (see NOTICE §3), `demo:export`
+  re-baked with all three stacks, lint cleared. Counts republished everywhere after the suite
+  grew 158 → 161 (120 unit + 24 property + 17 integration); tasks 60 → 66.

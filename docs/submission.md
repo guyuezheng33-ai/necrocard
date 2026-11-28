@@ -45,20 +45,24 @@ what it depends on. Calling the last card runs the whole chain, so an agent can 
 instead of orchestrating four calls. Errors come back as `{code, message, hint, card}` — never as a
 stack trace.
 
-Two example stacks ship in the repo, both running for real:
+Three example stacks ship in the repo, all running for real:
 
 - `filings-grimoire`: pulls Apple's XBRL facts from SEC EDGAR, computes revenue, R&D intensity and
   YoY, has a model draft a 150-word note that may only cite the computed numbers, and prints a 1-bit
   memo. Live run: revenue **$478.83B**, R&D intensity **9.56 %**, YoY **15.06 %**.
 - `greenhouse-ward`: a 12-bed greenhouse CSV where four beds are below the moisture threshold; the
   stack names the dry beds and prints tonight's watering round.
+- `resale-scan`: a frozen data.gov.sg slice of the 100 most recent Bedok HDB resale registrations
+  (Nov 2026, Singapore ODL v1.0). The map card computes median **S$541,944**, **S$7,416.54/sqm**,
+  four-room share **38 %** and **54** deals within a S$600k budget; the licence attribution is
+  printed on the rendered page, and the provenance query is re-runnable via `tools/fetch-hdb-slice.cjs`.
 
 ## How we built it (and how Kiro was used)
 
 Kiro was the contract, not the decoration. Before any source file existed we wrote the spec set in
-`.kiro/specs/necrocard/`: **34 EARS requirements** (R1–R10, each with WHEN/SHALL and a priority),
+`.kiro/specs/necrocard/`: **66 EARS requirements** (R1–R10, each with WHEN/SHALL and a priority),
 a design document with data model, DSL grammar, error catalogue and the argument for why the
-architecture is the way it is, and **60 numbered tasks**. Implementation followed that order —
+architecture is the way it is, and **66 numbered tasks**. Implementation followed that order —
 `errors → types → canonical → slug → schema → dsl → stack → engine → adapters → mcp → cli` —
 and `docs/kiro-log.md` records each day's work, including the parts that failed.
 
@@ -69,8 +73,8 @@ Three steering files were treated as review criteria, not suggestions: `design-s
 the code changed. When the *spec* was wrong, the spec changed and the disagreement was written down
 in `design.md` §15 — six entries, each naming which side won and why.
 
-Then the tests. **120 unit**, **24 property** (fast-check, 60 runs each), **14 integration** including
-a real stdio MCP handshake against a spawned process — 158 checks, all green. Property testing paid
+Then the tests. **120 unit**, **24 property** (fast-check, 60 runs each), **17 integration** including
+a real stdio MCP handshake against a spawned process — 161 checks, all green. Property testing paid
 for itself six times; the two that mattered most:
 
 1. A map card could not see its own inputs at runtime, even though the validator said it could. Any
@@ -97,8 +101,9 @@ Both are fixed and pinned by regression tests; all six are written up in `docs/p
   empty paper; the fix was to size the grid from the stack (1/2/3/4 columns, 226 px rows) so a card
   looks like a card.
 - **Honesty about what we used and what we did not.** The build ran in Kiro: spec, steering and
-  tasks; three hooks (typecheck on save, property tests when the agent stops, and a `PreToolUse`
-  gate that refuses writes to the manifests — the block and the allow are both in
+  tasks; four hooks in three files (typecheck on save; on session stop, the property suite and a
+  `judge:check` gate that re-verifies every published claim against the files and the real suite;
+  and a `PreToolUse` gate that refuses writes to the manifests — the block and the allow are both in
   `docs/img/kiro-hook-*.png`); one custom agent whose tool list is `read` only, which audited the
   spec against the suite. No powers: they were never run, so they do not exist here.
   `docs/kiro-log.md` records each surface on the day it landed.
@@ -107,7 +112,7 @@ Both are fixed and pinned by regression tests; all six are written up in `docs/p
 
 - A tool-authoring format a non-developer can read in one sitting, where correctness is a static
   claim (total functions, declared links, validated outputs) rather than a hope.
-- 158 automated checks, a real stdio MCP roundtrip, and two stacks that produce real numbers from
+- 161 automated checks, a real stdio MCP roundtrip, and three stacks that produce real numbers from
   real data.
 - A UI that can be opened three ways — live server, offline snapshot, or nothing but a browser —
   all showing the same recorded run.
@@ -124,8 +129,8 @@ assumption is the bug.
 
 ## What's next
 
-- Publish the snapshot and register the MCP server in Kiro so the hooks/agents/powers evidence is
-  real rather than planned.
+- Host the offline snapshot at a public URL for the judging window; the MCP client config already
+  ships in `.kiro/settings/mcp.json`, so registering the server in Kiro is a copy, not a setup.
 - A third card kind for joins, still without free-form code.
 - Stacks as shareable files with a signature, so a stack you receive can be verified before it
   touches your data.
@@ -133,7 +138,8 @@ assumption is the bug.
 ## Built with
 
 TypeScript · Node 22 · `@modelcontextprotocol/sdk` · AJV · fast-check · Vitest · tsx · `node:http`
-(no framework) · SEC EDGAR XBRL API · one single-file HTML page · Silkscreen + IBM Plex Mono (OFL)
+(no framework) · SEC EDGAR XBRL API · data.gov.sg HDB resale (Singapore ODL v1.0) · one single-file
+HTML page · Silkscreen + IBM Plex Mono (OFL, embedded)
 
 ## Gallery image
 

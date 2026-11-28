@@ -9,15 +9,17 @@ NecroCard — NOTICE
    NecroCard is a revival of a general authoring *pattern*: a stack of cards in which each card is a
    small unit of work. It is not affiliated with, endorsed by, sponsored by, or licensed by Apple Inc.
    The names "HyperCard", "Apple" and any related marks are the property of their respective owners
-   and do not appear in the product UI, the video, or the submission materials.
+   and do not appear in the product UI or the video. Documentation mentions the company name only
+   to describe public SEC filings factually (nominative use), under the disclaimer above.
    No original stack files, icons, sounds, fonts or artwork from that era are included or imitated
    pixel-for-pixel. Every drawn element here is generated from three colours by this repository's own
    CSS.
 
 3. Fonts
-   If the display typeface is bundled at build time it is Silkscreen and IBM Plex Mono, both licensed
-   under the SIL Open Font License 1.1. They are not committed to this repository; the layout falls
-   back to system monospace so the project builds without them.
+   Silkscreen (display) and IBM Plex Mono (body), both licensed under the SIL Open Font License
+   1.1, are embedded as base64 woff2 (latin subset) in src/studio/page.html and the offline
+   snapshot, so the 1-bit typography survives with no network and no installed fonts. The
+   source woff2 files and both licence texts are committed under assets/fonts/.
 
 4. Third-party services
    The example stack `filings-grimoire` calls the public SEC EDGAR XBRL API (`data.sec.gov`) with a
@@ -25,11 +27,18 @@ NecroCard — NOTICE
    of the United States Securities and Exchange Commission and is used here only as a demonstration.
    No API keys, no personal data and no proprietary datasets are stored in this repository.
 
-5. Model providers
+5. Open data
+   `data/hdb-resale-bedok.csv` is a 100-row slice of "Resale flat prices based on registration
+   date from Jan-2017 onwards" (HDB) from data.gov.sg, accessed on 2026-11-28 and used under the
+   Singapore Open Data Licence version 1.0 (https://data.gov.sg/open-data-licence). The required
+   attribution appears in data/README.md, in the README and on the rendered page of the
+   `resale-scan` example. No endorsement by HDB or data.gov.sg is implied.
+
+6. Model providers
    `compose` cards talk to any OpenAI-compatible endpoint configured through environment variables.
    When no key is present the deterministic fixture adapter is used instead, so tests and demos are
    reproducible offline and never send data anywhere.
 
-6. Audio and music
+7. Audio and music
    The demo video contains no third-party music, no copyrighted sound effects and no trademarked
    logos. Narration is original.

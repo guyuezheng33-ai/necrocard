@@ -1,0 +1,497 @@
+{
+  "schemaVersion": "0.1",
+  "id": "resale-scan",
+  "name": "Resale Scan",
+  "tagline": "Scan the latest registered HDB resales in Bedok against a budget.",
+  "theme": {
+    "ink": "#0B0B0B",
+    "paper": "#F4F0E6",
+    "accent": "#B6461E"
+  },
+  "allowHosts": [],
+  "vars": [
+    {
+      "name": "budget",
+      "label": "Budget ceiling (SGD)",
+      "type": "number",
+      "desc": "Deals at or below this price count as within budget.",
+      "required": true,
+      "default": 600000,
+      "min": 100000,
+      "max": 2000000
+    }
+  ],
+  "cards": [
+    {
+      "id": "read-registrations",
+      "title": "Read the Registrations",
+      "desc": "Frozen data.gov.sg slice: the 100 most recent BEDOK resale registrations (Nov 2026). Singapore ODL v1.0; see data/README.md.",
+      "kind": "fetch",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "data",
+          "label": "Registrations bundle",
+          "type": "object",
+          "required": true
+        },
+        {
+          "name": "source",
+          "label": "Source",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "body": {
+        "method": "GET",
+        "url": "file:data/hdb-resale-bedok.csv",
+        "responseType": "csv",
+        "maxBytes": 2097152
+      },
+      "ui": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "scan-market",
+      "title": "Scan the Market",
+      "desc": "Median price, price per square metre, four-room share and the within-budget count. Arithmetic only, no model.",
+      "kind": "map",
+      "inputs": [
+        {
+          "name": "data",
+          "label": "Registrations bundle",
+          "type": "object",
+          "required": true
+        },
+        {
+          "name": "budget",
+          "label": "Budget ceiling",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "txCount",
+          "label": "Deals read",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "medianPrice",
+          "label": "Median price (SGD)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "meanPsm",
+          "label": "Average SGD per sqm",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "fourShare",
+          "label": "Four-room share (%)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "fourMedian",
+          "label": "Four-room median (SGD)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "affordableCount",
+          "label": "Within budget",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "affordableShare",
+          "label": "Within budget (%)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "priciest",
+          "label": "Priciest deal (SGD)",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "body": {
+        "input": "data",
+        "select": {
+          "rows": [
+            {
+              "pick": "rows"
+            }
+          ],
+          "prices": [
+            {
+              "pick": "rows"
+            },
+            {
+              "pluck": "resale_price"
+            }
+          ],
+          "areas": [
+            {
+              "pick": "rows"
+            },
+            {
+              "pluck": "floor_area_sqm"
+            }
+          ],
+          "fourRows": [
+            {
+              "pick": "rows"
+            },
+            {
+              "filter": {
+                "field": "flat_type",
+                "op": "eq",
+                "value": "4 ROOM"
+              }
+            }
+          ],
+          "fourPrices": [
+            {
+              "pick": "rows"
+            },
+            {
+              "filter": {
+                "field": "flat_type",
+                "op": "eq",
+                "value": "4 ROOM"
+              }
+            },
+            {
+              "pluck": "resale_price"
+            }
+          ],
+          "affordable": [
+            {
+              "pick": "rows"
+            },
+            {
+              "filter": {
+                "field": "resale_price",
+                "op": "lte",
+                "valueVar": "budget"
+              }
+            }
+          ]
+        },
+        "assign": {
+          "txCount": "count(rows)",
+          "medianPrice": "median(prices)",
+          "meanPsm": "ratio(sum(prices), sum(areas))",
+          "fourShare": "pct(count(fourRows), count(rows))",
+          "fourMedian": "median(fourPrices)",
+          "affordableCount": "count(affordable)",
+          "affordableShare": "pct(count(affordable), count(rows))",
+          "priciest": "max(prices)"
+        }
+      },
+      "ui": {
+        "x": 4,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "write-scan",
+      "title": "Write the Scan",
+      "desc": "One model call: a short reading, watch signals and a verdict. May only cite the computed numbers.",
+      "kind": "compose",
+      "inputs": [
+        {
+          "name": "txCount",
+          "label": "Deals read",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "medianPrice",
+          "label": "Median price",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "meanPsm",
+          "label": "Average SGD per sqm",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "fourShare",
+          "label": "Four-room share",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "affordableCount",
+          "label": "Within budget",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "budget",
+          "label": "Budget ceiling",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "reading",
+          "label": "Reading",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "signals",
+          "label": "Signals",
+          "type": "array",
+          "required": true,
+          "items": {
+            "name": "signal",
+            "label": "Signal",
+            "type": "string",
+            "required": true
+          }
+        },
+        {
+          "name": "verdict",
+          "label": "Verdict",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "screen-further",
+            "watch",
+            "pass"
+          ]
+        }
+      ],
+      "body": {
+        "prompt": "You are a cautious property analyst. In the latest {{txCount}} registered HDB resale transactions in Bedok (a one-month slice, prices in SGD), the median price is {{medianPrice}}, the average price per square metre is {{meanPsm}}, four-room flats are {{fourShare}}% of deals, and {{affordableCount}} deals closed at or below a budget of {{budget}}. Write a 60-word reading of this slice, 2-3 signals a buyer should watch, and one verdict from [screen-further, watch, pass]. Cite only these numbers. This is a screening aid, not a valuation.",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "reading": {
+              "type": "string",
+              "maxLength": 240
+            },
+            "signals": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3,
+              "items": {
+                "type": "string"
+              }
+            },
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "screen-further",
+                "watch",
+                "pass"
+              ]
+            }
+          },
+          "required": [
+            "reading",
+            "signals",
+            "verdict"
+          ],
+          "additionalProperties": false
+        },
+        "maxRetries": 2,
+        "temperature": 0.2,
+        "maxTokens": 600
+      },
+      "ui": {
+        "x": 8,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    },
+    {
+      "id": "print-scan",
+      "title": "Print the Scan",
+      "desc": "One-page screening note for a buyer, with the data licence attribution printed on the page.",
+      "kind": "render",
+      "inputs": [
+        {
+          "name": "reading",
+          "label": "Reading",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "signals",
+          "label": "Signals",
+          "type": "array",
+          "required": true,
+          "items": {
+            "name": "signal",
+            "label": "Signal",
+            "type": "string",
+            "required": true
+          }
+        },
+        {
+          "name": "verdict",
+          "label": "Verdict",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "txCount",
+          "label": "Deals read",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "medianPrice",
+          "label": "Median price",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "meanPsm",
+          "label": "Average SGD per sqm",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "fourShare",
+          "label": "Four-room share",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "affordableShare",
+          "label": "Within budget share",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "priciest",
+          "label": "Priciest deal",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "attribution",
+          "label": "Attribution",
+          "type": "string",
+          "required": true,
+          "default": "Contains information from Resale flat prices based on registration date from Jan-2017 onwards accessed on 2026-11-28 from data.gov.sg which is made available under the terms of the Singapore Open Data Licence version 1.0 https://data.gov.sg/open-data-licence"
+        }
+      ],
+      "outputs": [],
+      "body": {
+        "as": "markdown",
+        "title": "Resale Scan — Bedok (SGD)",
+        "metrics": [
+          "txCount",
+          "medianPrice",
+          "meanPsm",
+          "fourShare",
+          "affordableShare",
+          "priciest"
+        ],
+        "prose": [
+          "reading",
+          "signals",
+          "attribution"
+        ],
+        "format": {
+          "txCount": "int",
+          "medianPrice": "money",
+          "meanPsm": "fixed",
+          "fourShare": "pct",
+          "affordableShare": "pct",
+          "priciest": "money"
+        }
+      },
+      "ui": {
+        "x": 12,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "read-registrations.data",
+      "to": "scan-market.data"
+    },
+    {
+      "from": "scan-market.txCount",
+      "to": "write-scan.txCount"
+    },
+    {
+      "from": "scan-market.medianPrice",
+      "to": "write-scan.medianPrice"
+    },
+    {
+      "from": "scan-market.meanPsm",
+      "to": "write-scan.meanPsm"
+    },
+    {
+      "from": "scan-market.fourShare",
+      "to": "write-scan.fourShare"
+    },
+    {
+      "from": "scan-market.affordableCount",
+      "to": "write-scan.affordableCount"
+    },
+    {
+      "from": "write-scan.reading",
+      "to": "print-scan.reading"
+    },
+    {
+      "from": "write-scan.signals",
+      "to": "print-scan.signals"
+    },
+    {
+      "from": "write-scan.verdict",
+      "to": "print-scan.verdict"
+    },
+    {
+      "from": "scan-market.txCount",
+      "to": "print-scan.txCount"
+    },
+    {
+      "from": "scan-market.medianPrice",
+      "to": "print-scan.medianPrice"
+    },
+    {
+      "from": "scan-market.meanPsm",
+      "to": "print-scan.meanPsm"
+    },
+    {
+      "from": "scan-market.fourShare",
+      "to": "print-scan.fourShare"
+    },
+    {
+      "from": "scan-market.affordableShare",
+      "to": "print-scan.affordableShare"
+    },
+    {
+      "from": "scan-market.priciest",
+      "to": "print-scan.priciest"
+    }
+  ]
+}

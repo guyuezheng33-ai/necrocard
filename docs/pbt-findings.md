@@ -3,7 +3,7 @@
 Property-based testing is the part of this build that changed the code rather than decorating it.
 Each entry: the property, the counterexample fast-check shrank to, the defect behind it, and the fix.
 
-Harness: `fast-check 3.23` inside `vitest`, 60 runs per property, 23 properties (P01–P23).
+Harness: `fast-check 3.23` inside `vitest`, 60 runs per property, 24 properties (P01–P24).
 Commands: `npm run test:pbt` (properties only) · `npm test` (everything).
 
 ## 1. A map card could not see its own inputs — P08 / engine unit test
@@ -88,3 +88,4 @@ Commands: `npm run test:pbt` (properties only) · `npm test` (everything).
 | P21 | pct formatting renders exactly the requested decimals |
 | P22 | CSV rows round-trip verbatim |
 | P23 | numeric CSV cells become numbers |
+| P24 | map recomputation is idempotent under JSON round-trip of its input |

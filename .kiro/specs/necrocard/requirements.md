@@ -104,6 +104,8 @@ Priority: **P0** = 不上就别提交；**P1** = 有则加分；**P2** = 只在 
 
 **R6.4** [P0] THE SYSTEM SHALL 让"零配置"演示可用：无任何 API key 时，`compose` 步骤走 fixture 分支，其余步骤真实执行。
 
+**R6.5** [P1] WHEN 运行示例栈 C（`resale-scan`），THE SYSTEM SHALL 从仓库内冻结的公开开放数据切片（data.gov.sg HDB 转售，BEDOK 最近 100 条注册记录）离线算出中位价、每平米均价、四房占比与预算内套数，并在渲染页面上印出 Singapore ODL v1.0 要求的署名；切片出处与重取命令记录在 `data/README.md` 与 `tools/fetch-hdb-slice.cjs`。
+
 ## R7 权限、安全与合规
 
 **R7.1** [P0] THE SYSTEM SHALL 把外部 host 白名单写在 stack 文件里并在 UI 上可见，新增 host 需二次确认。

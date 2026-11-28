@@ -32,10 +32,12 @@ author a tool; an agent can call it without guessing; a reviewer can read it in 
 
 ```bash
 npm install
-npm test                 # 158 unit / property / integration checks
+npm test                 # 161 unit / property / integration checks
 npm run demo -- --stack examples/filings-grimoire.stack.json      # live SEC EDGAR, real numbers
 npm run demo -- --stack examples/greenhouse-ward.stack.json       # bundled CSV, no network
+npm run demo -- --stack examples/resale-scan.stack.json           # frozen HDB resale slice, no network
 npm run demo -- --stack examples/greenhouse-ward.stack.json --dry-run   # same, no record written
+npm run judge:check      # the repo's own gate: every published claim re-verified
 ```
 
 Expected output of the greenhouse stack (deterministic, fixture LLM):
@@ -175,8 +177,10 @@ src/adapters/  http (allowlisted), file (sandboxed), llm (OpenAI-compatible + de
 src/mcp/       tool + resource server
 src/cli.ts     validate | schema | run | serve | studio
 src/studio/    1-bit card studio: single-file page + loopback HTTP server
-examples/      filings-grimoire (SEC EDGAR) · greenhouse-ward (CSV)
-.kiro/         specs (requirements/design/tasks) + steering (design system, MCP contract, test policy)
+examples/      filings-grimoire (SEC EDGAR) · greenhouse-ward (CSV) · resale-scan (HDB open data)
+data/          bundled CSVs + provenance (data/README.md)
+tools/         hook guard · provenance fetch · studio smoke · judge:check gate
+.kiro/         specs (requirements/design/tasks) + steering + hooks + agents + settings/mcp.json
 tests/         unit · property (24 properties) · integration (in-memory + real stdio MCP)
 docs/          judge Q&A, Kiro usage log, property-test findings
 ```
@@ -185,28 +189,33 @@ docs/          judge Q&A, Kiro usage log, property-test findings
 
 | Requirement | Where |
 | --- | --- |
-| Spec-driven development | `.kiro/specs/necrocard/{requirements,design,tasks}.md` — 34 EARS requirements, design, 60 numbered tasks |
+| Spec-driven development | `.kiro/specs/necrocard/{requirements,design,tasks}.md` — 66 EARS requirements, design, 66 numbered tasks |
 | Steering | `.kiro/steering/{design-system-1bit,mcp-contract,test-policy}.md`, always-on constraints |
 | Task loop | T01–T60 traced to commits and test names in `docs/kiro-log.md` |
 | MCP | `src/mcp/server.ts`, `necrocard serve` — tools **and** resources, over real stdio |
 | Property-based testing | `tests/property/*` (24 properties, 60 runs each), findings in `docs/pbt-findings.md` |
 | CLI + IDE entry points | `necrocard validate/schema/run/serve/studio`, and the same server registered in an MCP client |
+| Self-gate | `npm run judge:check` re-verifies every published claim against the files and the real suite; wired as a Stop hook |
 
-Hooks, custom agents and powers are *not* claimed: this project was built in a normal editor with
-Kiro's spec and steering files as the written contract. `docs/kiro-log.md` records what actually
+The repo carries four hooks in three files — typecheck on save; on session stop, the property
+suite and the `judge:check` gate; and a `PreToolUse` gate that refuses writes to the manifests
+(the block and the allow are both in `docs/img/kiro-hook-*.png`) — and one custom agent scoped to
+`read`. No powers: none were run, so none are claimed. `docs/kiro-log.md` records what actually
 happened, dated, including the things that did not.
 
 ## Design system (1-bit, hard constraint)
 
 `ink #0B0B0B` · `paper #F4F0E6` · `accent #B6461E`. No anti-aliased greys, no radius, 2 px shadows
 without blur, animation only in `steps(4)`. Type: Silkscreen (display) + IBM Plex Mono (body), both
-OFL. Everything is drawn from the same three colours, which is why the UI reads as a printed card
-rather than a web page. Contrast is ≥ 4.5:1 in all states.
+OFL and embedded as base64 woff2 so the offline snapshot keeps the pixel face with no network.
+Everything is drawn from the same three colours, which is why the UI reads as a printed card
+rather than a web page. Contrast is ≥ 4.5:1 in all states (measured: accent on paper 4.75:1, body
+ink on paper 17.3:1; the floor is enforced by `npm run judge:check`).
 
 ## Tests
 
 ```
-158 passed · unit 120 · property 24 · integration 14 (including a real stdio MCP roundtrip)
+161 passed · unit 120 · property 24 · integration 17 (including a real stdio MCP roundtrip)
 statements 84% · branches 71% · functions 92% (npm run test:coverage, floors enforced)
 ```
 
@@ -221,6 +230,18 @@ could not see its own inputs, a DSL call that forced every argument to a number,
 losing whitespace, a token budget checked only after the model had been paid for, MCP calls silently
 dropping undeclared arguments, and paths like `a..b` parsed as valid. All are fixed and pinned by
 regression tests. Details in `docs/pbt-findings.md`.
+
+## Data
+
+`resale-scan` runs on a frozen public open-data slice: the 100 most recent registered HDB resale
+transactions in Bedok (Nov 2026), projected from data.gov.sg. Median **S$541,944**, average
+**S$7,416.54/sqm**, four-room share **38%**, **54** deals within a S$600k budget — all computed by
+the map card, hand-checked, and pinned by integration tests. The provenance query and regeneration
+command live in `data/README.md` and `tools/fetch-hdb-slice.cjs`.
+
+Contains information from Resale flat prices based on registration date from Jan-2017 onwards
+accessed on 2026-11-28 from data.gov.sg which is made available under the terms of the Singapore
+Open Data Licence version 1.0 https://data.gov.sg/open-data-licence
 
 ## Licence
 

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "necrocard-ward": {
+      "command": "npx",
+      "args": ["tsx", "src/cli.ts", "serve", "--stack", "examples/greenhouse-ward.stack.json"]
+    },
+    "necrocard-resale": {
+      "command": "npx",
+      "args": ["tsx", "src/cli.ts", "serve", "--stack", "examples/resale-scan.stack.json"]
+    }
+  }
+}
