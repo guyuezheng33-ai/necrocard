@@ -35,6 +35,8 @@ node tools/judge-check.cjs --full  → 16/18 PASS, exit 1
 
 ## B. 只有你能做（按顺序，预计 8–10h）
 
+> 人侧资格已于 2026-11-28 确认：solo 参赛，NTU 在读，学生身份满足 Best Student Project 门槛；在读证明/学生证提前截图备抽查。下面只剩账号、录制与表单动作。
+
 ### B-1 推 GitHub（约 30 min，含检查）
 
 ```powershell
