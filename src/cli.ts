@@ -101,6 +101,11 @@ async function main(): Promise<void> {
 
   if (command === "run") {
     const { stack, file: stackFile } = loadStackWithFile();
+    const dryRun = has("dry-run");
+    if (dryRun && has("live")) {
+      console.error("necrocard: --dry-run is fixture-only, drop --live");
+      process.exit(2);
+    }
     const adapters = buildAdapters(rootDir, has("live"));
     const args: Record<string, unknown> = {};
     for (const pair of multiFlag("set")) {
@@ -125,13 +130,19 @@ async function main(): Promise<void> {
       const detail = step.status === "ok" ? `${step.ms}ms` : `${step.code ?? "failed"}: ${step.message ?? ""}`;
       console.log(`  ${step.status.padEnd(7)} ${step.cardId.padEnd(20)} ${detail}`);
     }
-    const dir = runsDir(process.env);
-    const saved = saveRun(record, dir);
-    if (!saved.ok) {
-      console.error(`necrocard: ${saved.code}: ${saved.message}${saved.hint ? ` — ${saved.hint}` : ""}`);
-      process.exit(2);
+
+    if (dryRun) {
+      console.log(`record: (dry run, nothing written)`);
+    } else {
+      const dir = runsDir(process.env);
+      const saved = saveRun(record, dir);
+      if (!saved.ok) {
+        console.error(`necrocard: ${saved.code}: ${saved.message}${saved.hint ? ` — ${saved.hint}` : ""}`);
+        process.exit(2);
+      }
+      console.log(`record: ${path.relative(rootDir, saved.value).split(path.sep).join("/")}`);
     }
-    console.log(`record: ${path.relative(rootDir, saved.value).split(path.sep).join("/")}`);
+
     console.log("");
     console.log(JSON.stringify(lastOutputs(record), null, 2));
     if (!record.ok) process.exitCode = 1;

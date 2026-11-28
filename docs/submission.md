@@ -70,7 +70,7 @@ the code changed. When the *spec* was wrong, the spec changed and the disagreeme
 in `design.md` §15 — six entries, each naming which side won and why.
 
 Then the tests. **71 unit**, **23 property** (fast-check, 60 runs each), **9 integration** including
-a real stdio MCP handshake against a spawned process — 156 checks, all green. Property testing paid
+a real stdio MCP handshake against a spawned process — 158 checks, all green. Property testing paid
 for itself six times; the two that mattered most:
 
 1. A map card could not see its own inputs at runtime, even though the validator said it could. Any
@@ -104,7 +104,7 @@ Both are fixed and pinned by regression tests; all six are written up in `docs/p
 
 - A tool-authoring format a non-developer can read in one sitting, where correctness is a static
   claim (total functions, declared links, validated outputs) rather than a hope.
-- 156 automated checks, a real stdio MCP roundtrip, and two stacks that produce real numbers from
+- 158 automated checks, a real stdio MCP roundtrip, and two stacks that produce real numbers from
   real data.
 - A UI that can be opened three ways — live server, offline snapshot, or nothing but a browser —
   all showing the same recorded run.

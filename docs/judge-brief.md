@@ -4,9 +4,10 @@ Three commands reproduce everything:
 
 ```bash
 npm install
-npm test                                                        # 156 checks, ~6 s
+npm test                                                        # 158 checks, ~6 s
 npm run test:coverage                                            # 84% statements, floors enforced
 npm run demo -- --stack examples/filings-grimoire.stack.json     # live SEC EDGAR, real revenue
+npm run demo -- --stack examples/greenhouse-ward.stack.json --dry-run   # same numbers, no record
 npm run studio                                                   # browser UI, http://127.0.0.1:4173
 ```
 

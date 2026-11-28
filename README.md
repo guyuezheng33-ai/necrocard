@@ -32,9 +32,10 @@ author a tool; an agent can call it without guessing; a reviewer can read it in 
 
 ```bash
 npm install
-npm test                 # 156 unit / property / integration checks
+npm test                 # 158 unit / property / integration checks
 npm run demo -- --stack examples/filings-grimoire.stack.json      # live SEC EDGAR, real numbers
 npm run demo -- --stack examples/greenhouse-ward.stack.json       # bundled CSV, no network
+npm run demo -- --stack examples/greenhouse-ward.stack.json --dry-run   # same, no record written
 ```
 
 Expected output of the greenhouse stack (deterministic, fixture LLM):
@@ -205,7 +206,7 @@ rather than a web page. Contrast is ≥ 4.5:1 in all states.
 ## Tests
 
 ```
-156 passed · unit 120 · property 24 · integration 12 (including a real stdio MCP roundtrip)
+158 passed · unit 120 · property 24 · integration 14 (including a real stdio MCP roundtrip)
 statements 84% · branches 71% · functions 92% (npm run test:coverage, floors enforced)
 ```
 

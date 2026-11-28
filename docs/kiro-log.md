@@ -232,5 +232,32 @@ question as a different, narrower agent. Both were done in the IDE.
 - Kiro powers for build/test/release. Same reason.
 - Public snapshot URL for the judging window (until 2027-01-29).
 
+## 2026-11-28 (R5.7) — --dry-run flag for the CLI
+
+- **Requirement:** `--dry-run` runs the stack with the fixture LLM, prints the same step lines and
+  outputs as a normal run, but writes no record. Record line prints `(dry run, nothing written)`.
+  Exit 0 on success, 1 on run failure, 2 when rejecting `--dry-run --live` combo.
+- **Implementation:** Added `dryRun` check in `src/cli.ts:run` branch, early reject of `--dry-run --live`,
+  conditional on record write. A rehearsal is fixture-only by construction: the conflict is refused
+  rather than silently downgraded.
+- **Test:** `tests/integration/dry-run.test.ts` with two cases: (a) fixture run prints `rowsTotal`,
+  `(dry run, nothing written)`, temp dir stays empty, exit 0; (b) `--dry-run --live` exits 2 with
+  the rejection message on stderr.
+- **Docs:** README gained line `npm run demo -- ... --dry-run`; judge-brief gained the same;
+  test counts bumped 156 → 158 (two new integration tests).
+- **Real output:**
+  ```
+  run 7092dc9f-ef54-4550-a922-9e4d8391877d on greenhouse-ward (14ms, llm=fixture/deterministic)
+    ok      read-plot            2ms
+    ok      find-dry-beds        1ms
+    ok      prescribe-round      2ms
+    ok      print-round          1ms
+  record: (dry run, nothing written)
+  {
+    "markdown": "## Duty Slip\n\n| metric | value | ..."
+  }
+  ```
+  Temp dir checked empty; exit 0 confirmed.
+
 Honesty note: this log records what has actually been done. Entries are added when a step completes,
 never pre-dated.
