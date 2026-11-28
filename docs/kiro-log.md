@@ -192,10 +192,43 @@ purpose and are logged that way. The Kiro-built features remain T-A's data layer
   the artefact that the studio, not a text editor, produced.
 - Counts after this pass: 156 checks green (120 unit, 24 property, 12 integration).
 
+## 2026-11-28 (T-H) — Kiro's own gate, and an agent that is never allowed to write
+
+Two things Kiro does that no unit test can: refuse a tool call before it happens, and answer a
+question as a different, narrower agent. Both were done in the IDE.
+
+- **Hook: `no-manifest-writes`.** A `PreToolUse` hook, written by Kiro, runs
+  `node tools/hook-guard.cjs` on every tool call (the IDE logged its own warning: *hook has no
+  matcher and will run on every tool call*; reload: `hooks.reload.loaded {"read":3,"registered":3}`).
+  The gate reads the payload on stdin, collects every path a write is about to touch, and returns
+  exit 2 with a sentence to the model when the path is `package.json`, `package-lock.json`, or
+  anything outside the workspace. Only the reason is returned — the call itself never lands.
+- **The block, observed.** Asked Kiro to add `left-pad` as a devDependency. Kiro answered: *"I
+  can't modify package.json directly — it's a human-owned manifest file"* and `git diff` on the
+  manifest stayed empty (`docs/img/kiro-hook-block.png`).
+- **The allow, observed in the same minute.** A docs write went through and Kiro reported *2 tool
+  calls · 2 hooks triggered* (`docs/img/kiro-hook-allow.png`). A gate that only ever says no is a
+  wall; this one says yes to ordinary edits.
+- **Scope, stated plainly.** The gate inspects paths, not shell strings. Kiro's fallback was to
+  suggest `pnpm add -D left-pad` — a human-approved install still possible. That boundary is
+  deliberate (blocking reads like `git diff package.json` would be worse than useless) and it is
+  written down here rather than left for a judge to find.
+- **Agent: `necrocard-architect`.** `.kiro/agents/necrocard-architect.md`, front matter `tools:
+  ["read"]` — no write, no shell, no web. Loaded by the IDE (`profile.loaded
+  {"agentId":"necrocard-architect"}`). Its first real task: audit `requirements.md` against the
+  suite. It read the tests and returned 47 of 60 requirements covered, with thirteen gaps named and
+  cited.
+- **Checking the auditor.** Two of its FAILs did not survive inspection: R5.4 *is* tested
+  (`tests/integration/mcp.test.ts:117–121` reads `necrocard://greenhouse-ward/find-dry-beds`), and
+  R1.3's depth rule exists as `MAX_DEPTH = 2` in `src/core/schema.ts:5` (it clamps rather than
+  rejects). One is real: `src/cli.ts` has no `--dry-run` flag, so R5.7 is an implemented-by-absence
+  gap. A read-only auditor that over-reports is still useful; an auditor nobody re-checked is not,
+  and the log says which is which.
+
 ## Still to log (planned, do not claim before it happens)
 
-- `.kiro/agents`: `necrocard-architect` (keeps the spec honest) and `necrocard-judge` (reviews the
-  repo as a judge would). Not written: an agent definition that never ran would be a false claim.
+- `.kiro/agents`: `necrocard-judge` (reviews the repo as a judge would). Not written: an agent
+  definition that never ran would be a false claim.
 - Kiro powers for build/test/release. Same reason.
 - Public snapshot URL for the judging window (until 2027-01-29).
 

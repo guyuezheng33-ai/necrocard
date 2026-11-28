@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "no-manifest-writes",
+      "description": "package.json and the lockfile are human-owned, and no write may leave the workspace; the gate script enforces both and returns the reason to the agent.",
+      "trigger": "PreToolUse",
+      "action": { "type": "command", "command": "node tools/hook-guard.cjs" },
+      "timeout": 30
+    }
+  ]
+}
