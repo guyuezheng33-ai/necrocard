@@ -65,7 +65,7 @@ failure with a hint, and the run log shows exactly which card stopped the chain.
 
 **Screen:** terminal, `npm test`, let the property-test block scroll past, then stop on the summary.
 
-**VO:** "110 checks. Twenty-four of them are properties, sixty runs each, and they found six real
+**VO:** "113 checks. Twenty-four of them are properties, sixty runs each, and they found six real
 defects — including a map card that could not see its own inputs and an MCP call that silently
 dropped an argument. Both are fixed and pinned."
 

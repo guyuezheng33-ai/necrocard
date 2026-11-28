@@ -77,6 +77,7 @@ export function createFixtureAdapter(model = "fixture/deterministic"): LlmAdapte
 
 interface ChatResponse {
   choices?: { message?: { content?: string } }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
 export interface OpenAiConfig {
@@ -91,8 +92,12 @@ export interface OpenAiConfig {
 export function createOpenAiAdapter(config: OpenAiConfig): LlmAdapter {
   const fetchImpl = config.fetchImpl ?? fetch;
   const timeoutMs = config.timeoutMs ?? 60_000;
+  let lastUsage: { readonly promptTokens: number; readonly completionTokens: number } | undefined;
   return {
     id: `openai:${config.model}`,
+    get usage() {
+      return lastUsage;
+    },
     async complete(req): Promise<Result<unknown>> {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -119,6 +124,12 @@ export function createOpenAiAdapter(config: OpenAiConfig): LlmAdapter {
           return fail("E_UPSTREAM", `model endpoint returned ${response.status}`, { hint: "check base URL, key and model name" });
         }
         const body = (await response.json()) as ChatResponse;
+        if (body.usage) {
+          lastUsage = {
+            promptTokens: body.usage.prompt_tokens ?? 0,
+            completionTokens: body.usage.completion_tokens ?? 0,
+          };
+        }
         const content = body.choices?.[0]?.message?.content;
         if (typeof content !== "string" || content.trim() === "") {
           return fail("E_LLM_SCHEMA", "model returned an empty message");

@@ -112,6 +112,27 @@ filters, the studio itself, hooks not claimed).
   record and recomputes `map`/`render`; drift means the *engine* moved, not that the inputs did.
   Recorded runs live in `runs/`, which is git-ignored — a record is evidence, not source.
 
+## 2026-11-28 · D2 — the model card, with a real model and a real failure
+
+- Until today every demo ran on `fixture/deterministic`: the one card that is allowed to call a
+  language model had never called one. That is the sort of gap a judge finds in thirty seconds.
+- Live run, DeepSeek over an OpenAI-compatible endpoint: `run b065d32d` on `filings-grimoire`,
+  2.08 s end to end, 1.42 s of it inside the model, **364 tokens billed** (prompt + completion as
+  the endpoint reported them). SEC EDGAR was live, the map card did the arithmetic, the render card
+  printed the note.
+- Token accounting was the weak part of the claim: the engine used to record `ceil(prompt/4)`, an
+  estimate. It now reads the endpoint's `usage` block through the adapter, so the 12 000-token run
+  budget is checked against what was actually billed. (`LlmAdapter.usage`, `runCompose`.)
+- Failure path, run for real against `tools/stub-llm.cjs`, an endpoint that answers with prose:
+  three requests, all rejected, `failed write-note E_LLM_SCHEMA: model returned non-JSON content`,
+  `skipped print-pages E_MISSING_INPUT: upstream 'write-note' failed`. The prose never reached the
+  render card. Three unit tests hold this line: retry to the limit, a 503 keeping its `E_UPSTREAM`
+  code, and usage-based token counting.
+- `npm run typecheck` 0 errors; `npx vitest run` 113 checks green (80 unit, 24 property,
+  9 integration). README gained a "Live model" section with both transcripts, and the old
+  "501 ms, 71 tokens" line — a fixture run with an estimated token count — was rewritten to say
+  which model ran and where the number came from.
+
 ## Still to log (planned, do not claim before it happens)
 
 - `.kiro/agents`: `necrocard-architect` (keeps the spec honest) and `necrocard-judge` (reviews the

@@ -17,8 +17,9 @@ the agent era. Not affiliated with, endorsed by, or containing assets from Apple
 ![The studio, mid-run: four cards, live SEC data, the printed note](docs/img/studio.png)
 
 Real run, nothing mocked: Apple's CIK went in, SEC EDGAR answered, the map card did the arithmetic,
-the model wrote three paragraphs that may only cite what the map card produced, and the render card
-printed it. 501 ms, 71 tokens.
+`deepseek-chat` wrote three paragraphs that may only cite what the map card produced, and the render
+card printed it. 2.06 s end to end — 1.42 s of it inside the model — for 364 tokens, as the endpoint
+reported them. Same stack with the fixture model: 501 ms, no network, no bill.
 
 ## Why this exists
 
@@ -31,7 +32,7 @@ author a tool; an agent can call it without guessing; a reviewer can read it in 
 
 ```bash
 npm install
-npm test                 # 110 unit / property / integration checks
+npm test                 # 113 unit / property / integration checks
 npm run demo -- --stack examples/filings-grimoire.stack.json      # live SEC EDGAR, real numbers
 npm run demo -- --stack examples/greenhouse-ward.stack.json       # bundled CSV, no network
 ```
@@ -69,6 +70,44 @@ replay: 1 drift across 4 cards (stack unchanged)
 
 Exit 0 means the record and the engine still agree; exit 1 means something moved. `--json` prints
 the same report as a machine-readable object. See `docs/design-replay.md` for the rules.
+
+## Live model (and what happens when it breaks its own contract)
+
+Any OpenAI-compatible endpoint works. The engine owns the retries and the schema check; the adapter
+is one HTTP call.
+
+```bash
+export OPENAI_BASE_URL=https://api.deepseek.com/v1
+export OPENAI_API_KEY=...        # or NECROCARD_LLM_KEY / NECROCARD_LLM_BASE_URL / NECROCARD_LLM_MODEL
+npm run demo -- --stack examples/filings-grimoire.stack.json --live
+```
+
+```
+run b065d32d… on filings-grimoire (2058ms, llm=openai:deepseek-chat)
+  ok      draw-facts           631ms
+  ok      weigh-ratios           2ms
+  ok      write-note          1419ms
+  ok      print-pages            0ms
+```
+
+Token counts come from the endpoint's `usage` field, not from an estimate, so the run budget is
+checked against what was actually billed.
+
+Failure path — point the same stack at an endpoint that answers with prose instead of JSON
+(`node tools/stub-llm.cjs 4181`):
+
+```
+run 899c12f5… on filings-grimoire (515ms, llm=openai:stub/bad)
+  ok      draw-facts           473ms
+  ok      weigh-ratios           2ms
+  failed  write-note           E_LLM_SCHEMA: card 'write-note': model returned non-JSON content
+  skipped print-pages          E_MISSING_INPUT: upstream 'write-note' failed
+```
+
+Three requests were made, all rejected, and the render card was skipped rather than fed unvalidated
+prose. The same guard is asserted in `tests/unit/llm-schema.test.ts` for three cases: schema
+violation to the retry limit, a 503 from the endpoint keeping its `E_UPSTREAM` code, and token
+accounting from the reported usage.
 
 ## Use it from an agent (MCP)
 
@@ -160,7 +199,7 @@ rather than a web page. Contrast is ≥ 4.5:1 in all states.
 ## Tests
 
 ```
-110 passed · unit 77 · property 24 · integration 9 (including a real stdio MCP roundtrip)
+113 passed · unit 80 · property 24 · integration 9 (including a real stdio MCP roundtrip)
 ```
 
 Property tests earn their keep: they found six real defects during development — a map card that

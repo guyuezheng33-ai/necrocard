@@ -28,6 +28,11 @@ export interface FileAdapter {
 
 export interface LlmAdapter {
   readonly id: string;
+  /**
+   * Token counts of the last call, when the endpoint reports them. The engine prefers this over
+   * its character-based estimate, so the run budget is checked against what was actually billed.
+   */
+  readonly usage?: { readonly promptTokens: number; readonly completionTokens: number };
   complete(req: {
     prompt: string;
     schema: JsonSchema;
@@ -319,7 +324,9 @@ async function runCompose(card: Card & { kind: "compose" }, args: Record<string,
       const record = completion.value as Record<string, unknown>;
       const outputs: Record<string, unknown> = {};
       for (const field of card.outputs) outputs[field.name] = record[field.name];
-      return ok({ outputs, tokens: Math.ceil(prompt.value.length / 4) });
+      const usage = ctx.adapters.llm.usage;
+      const tokens = usage ? usage.promptTokens + usage.completionTokens : Math.ceil(prompt.value.length / 4);
+      return ok({ outputs, tokens });
     }
     lastDetail = "output violated outputSchema";
   }
