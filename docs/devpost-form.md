@@ -18,11 +18,11 @@ One card = one MCP tool. The card-stack authoring model of 1987, rebuilt as a de
 
 ## 3. Category declarations（必须全部勾上，少勾等于放弃对应奖）
 
-- **Primary category: Resurrection** — 复活 1987 卡片堆叠式创作范式。
-- **Bonus / additional: Best Student Project** — 需在表单中勾选并填写在读信息（见 §9）。
-- **Bonus / additional: Best Demo** — 只需勾选；该奖按「进入 top 10% 者中 Presentation 最高」评，视频是唯一载体。
+- **Primary category: Resurrection** — 复活 1987 卡片堆叠式创作范式。本条目同时作为 **Resurrection 类别下的 Best Student Project** 参评（官方要求学生项目指明所属类别）。
+- **Bonus / additional: Best Student Project** — 勾选后在 §14 填在读信息（学生邮箱、学位、年级、学校、LinkedIn）；solo 参赛即「全员学生」。
+- **Bonus / additional: Best Demo** — 只需勾选；评选口径：先进入整体 top 10%，再在其中取 **Presentation 最高**者，视频是唯一载体。
 
-不要勾 Ambassador / Crew / Startup，本轮没有对应材料。
+不要勾 Ambassador / Crew / Startup，本轮没有对应材料。互斥规则：一个条目可拿一个 Overall 或一个 Category 奖，外加任意数量的 Bonus 奖。
 
 ## 4. Built with（Devpost 的 tag 框，逗号分隔）
 

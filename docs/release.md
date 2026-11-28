@@ -14,7 +14,7 @@
 | 发布脚手架（GitHub Pages workflow） | 完成 | `.github/workflows/pages.yml`，无构建步骤，直接发布已提交的 `demo/` |
 | 填占位符脚本 | 完成 | `node tools/fill-submission.cjs`，见 B-4 |
 | Devpost 全字段文案（含五条标准逐条作答） | 完成 | `docs/devpost-form.md` §1–§13 |
-| Blog 稿（100 名额那条） | 完成 | `docs/blog-draft.md`，含 3 个标题候选与配图/链接要求 |
+| Blog 稿（前 100 高分那条） | 完成 | `docs/blog-draft.md`，含 3 个标题候选、资格声明句与配图/链接要求 |
 | 3 分钟视频脚本（含口播数字口径） | 完成 | `docs/video-script.md`，VO 数字已被门禁 `voice-counts` 对账 |
 | 许可证 / `.kiro` 在树 / 门禁 16 项 | 完成 | `LICENSE`（MIT）、`.gitignore` 注释「.kiro MUST stay tracked」、`npm run judge:check` |
 
@@ -35,7 +35,7 @@ node tools/judge-check.cjs --full  → 16/18 PASS, exit 1
 
 ## B. 只有你能做（按顺序，预计 8–10h）
 
-> 人侧资格已于 2026-11-28 确认：solo 参赛，NTU 在读，学生身份满足 Best Student Project 门槛；在读证明/学生证提前截图备抽查。下面只剩账号、录制与表单动作。
+> 人侧资格已于 2026-11-28 由本人确认：solo 参赛，学生身份申请 Best Student Project。**硬前提：提交那一刻仍须是在读状态并能拿出在读证明**（官方原文 *attending classes in a recognised academic institution*、*all members must be students*，可抽查）；若入学时间与提交时点错开，以学籍/在读证明为准，不要只靠自述。下面只剩账号、录制与表单动作。
 
 ### B-1 推 GitHub（约 30 min，含检查）
 
@@ -45,12 +45,15 @@ git status                # 确认 .kiro/ 在待提交列表里，runs/ 不在
 git log --oneline -3      # 确认最新提交是本轮 release 提交
 ```
 
-在 GitHub 建 **public** 仓库（名字建议 `necrocard`），然后：
+在 GitHub 建 **public** 仓库（名字建议 `necrocard`）。本地分支当前是 `master`，先改名为 `main` 再推，避免之后裸 `git push` 因 upstream 名不匹配被拒：
 
 ```powershell
+git branch -m main
 git remote add origin https://github.com/<owner>/necrocard.git
-git push -u origin HEAD:main
+git push -u origin main
 ```
+
+> 若不想改名，等价写法是 `git push -u origin HEAD:main`，但之后每次推送都必须带 `HEAD:main`；`pages.yml` 对 `main`/`master` 两个分支都触发，不影响 Pages。
 
 推完在网页上确认三件事（每件都是失分点）：
 
@@ -84,17 +87,19 @@ https://<owner>.github.io/necrocard/
 
 ### B-4 填 4 个占位符（5 min）
 
+**注意：不带 `--set` 时脚本只检查、不写入**（输出 4 行 EMPTY、exit 1、文件零改动，这是设计如此，不是报错）。写入必须带 `--set`：
+
 ```powershell
-node tools/fill-submission.cjs `
+node tools/fill-submission.cjs --set `
   --repo=https://github.com/<owner>/necrocard `
   --app=https://<owner>.github.io/necrocard/ `
   --video=https://youtu.be/<id>
 ```
 
-脚本会写 `docs/submission.md` 的三个链接，并从 `--repo` **自动推导**视频尾卡的 `github.com/<owner>/<repo>`（这两处过去会对不上，所以不再手填）。先跑一次不带参数的版本看还剩几个洞：
+脚本会写 `docs/submission.md` 的三个链接，并从 `--repo` **自动推导**视频尾卡的 `github.com/<owner>/<repo>`（这两处过去会对不上，所以不再手填）。填完跑一次不带参数的版本核对：
 
 ```powershell
-node tools/fill-submission.cjs        # 输出 4 行 OK 才算填完；否则 exit 1
+node tools/fill-submission.cjs        # 无参 = 只检查；输出 4 行 OK 才算填完；否则 exit 1
 ```
 
 然后必须过全档门禁：
@@ -116,11 +121,11 @@ node tools/judge-check.cjs --full     # 期望 18/18 PASS, exit 0
 
 ### B-6 Blog 帖（2h，可选但性价比高）
 
-`docs/blog-draft.md` 已是成稿。发布到 dev.to / Medium / 个人站，然后把链接贴回活动指定渠道（blog 名额 100 个 × 2,000 credits）。
+`docs/blog-draft.md` 已是成稿。发布到 dev.to / Medium / 个人站，然后把链接贴回活动指定渠道。注意两点官方口径：正文**必须出现「written as part of the Kiroween 2026 hackathon」**这句资格声明（缺了不参与评选，已写进稿内）；Blog 奖是 **100 位高分入选者各 2,000 bonus Kiro credits**，按评分取前 100，不是先到先得。
 
 ### B-7 两件有时限的杂事
 
-- **4,000 credits 申请**：截止 **2026-12-01 12:00 PT ≈ 12-02 04:00 新加坡时间**。若还没申请，今天就交。
+- **4,000 credits 申请**：截止 **2026-12-01 12:00 PT ≈ 12-02 04:00 新加坡时间**。官方流程：审核约 **48 个工作日**、**12-04 前必须完成兑换**、兑换后 **12-31 23:59 PT 过期**。卡 12-01 申请会挤掉兑换窗口，**今天就交**；若还没申请，不要再等。
 - **Kiro user ID**：表单若要求填，先确认你手里的是账号 ID 而不是 workspace ID。
 
 ---
