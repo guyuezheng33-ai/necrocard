@@ -305,7 +305,7 @@ Kiro authored the pass.
   independent oracle, and assert the attribution reaches the rendered markdown. The fixture
   adapter gained canned `reading`/`signals` prose (qualitative only — it never invents numbers).
 - **T65, the repo's own gate.** `tools/judge-check.cjs` (zero deps) + `npm run judge:check`,
-  wired as a second Stop hook in `pbt-on-stop.json`. Default tier re-verifies 13 judge-facing
+  wired as a second Stop hook in `pbt-on-stop.json`. Default tier re-verifies every judge-facing
   claims against files and the real suite (it runs vitest itself and reconciles every published
   count); `--full` adds the submission-time URL checks. `.kiro/settings/mcp.json` now ships both
   example servers instead of telling judges to write it. Counter-exercises run before committing:
@@ -345,8 +345,17 @@ Kiro authored the pass.
   page chromes (the baked data block is separated out), every rendered markdown surface in the
   snapshot (card pages + render-card outputs), and requires the NOTICE nominative-data declaration;
   raw fetch payloads stay exempt as data. New `share-surface` check pins the share UI, routes,
-  codec file and a re-baked snapshot. Default tier is now 15 checks; counter-exercise: a trademark
+  codec file and a re-baked snapshot. Default tier was 15 checks at that point; counter-exercise: a trademark
   written into rendered markdown exits 1.
+- **T70, spoken numbers are claims too.** The reviewer's last note was a real hole: `suite-counts`
+  reads digits, but the video voice-over *speaks* them ("twenty-four properties", "sixty-nine
+  tasks"), and once the audio is recorded a drifted number cannot be fixed. `voice-counts` converts
+  the VO's English numerals back to integers and compares seven claims against measured values:
+  total checks (from the same cached vitest run), properties in the catalogue, `NUM_RUNS` (and it
+  refuses if the four property files disagree), defect sections in pbt-findings, EARS ids, tasks.md
+  maximum, steering file count. The suite now runs once per invocation and both checks read the
+  cached report. Default tier is 16 checks; counter-exercise: `170 checks` → `171` and `sixty-nine
+  tasks` → `seventy` each exit 1 with a named FAIL, byte-identical restore, 16/16 again.
 - **Corrections to our own first-round claims, accepted from the review.** (1) The second `--full`
   FAIL is the `<user>` placeholder in `docs/video-script.md`, not a URL — there are 4 placeholders
   in total, and filling only the 3 URLs yields 15/16, not 16/16. (2) The repository never contained

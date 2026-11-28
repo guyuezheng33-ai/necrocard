@@ -76,7 +76,7 @@ dropped an argument. Both are fixed and pinned."
 `.kiro/steering/design-system-1bit.md`, then `design.md` §15.
 
 **VO:** "Kiro's spec and steering files were the contract: sixty-seven requirements, three steering
-docs, sixty-nine tasks. Where the code and the spec disagreed, section fifteen says which one won."
+docs, seventy tasks. Where the code and the spec disagreed, section fifteen says which one won."
 
 ## 2:30–2:45 — close
 

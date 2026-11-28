@@ -68,7 +68,7 @@ S$541,944, an aggregate S$7,416.54/sqm (sum of prices ÷ sum of areas) and a 54-
 count — each pinned by an integration test.
 
 **9. How was Kiro actually used?**
-Spec first: 67 EARS requirements → design → 69 tasks, all in `.kiro/specs/necrocard/`. Three steering
+Spec first: 67 EARS requirements → design → 70 tasks, all in `.kiro/specs/necrocard/`. Three steering
 documents (design system, MCP contract, test policy) were constraints the code had to satisfy, not
 decoration. The MCP server is built with the official SDK and tested over real stdio. Property tests
 were run continuously; their findings are in `docs/pbt-findings.md`, including the six defects they

@@ -1,4 +1,4 @@
-# Tasks — NecroCard（D0–D8 + 增益迭代，69 项）
+# Tasks — NecroCard（D0–D8 + 增益迭代，70 项）
 
 勾选规则：**只有"完成判据"能当场演示或可被一条命令验证时才能打勾。** 估时按"专注工时"，不含环境折腾。
 
@@ -141,3 +141,11 @@
 | T67 | `#s=` URL 分享：`share-codec.cjs` 单一来源注入 page 与 demo；server 新增 `/api/source`、`/api/manifest`、`/api/card-page`；快照烘焙 `sources`；Share 按钮 + `hashchange` 路由 | R1.9 | unit 6 + integration 3 绿；`#s=` 链接在 live studio 可渲染可运行，离线快照诚实降级 | [x] |
 | T68 | 视频脚本补受众镜头（0:12 first-time buyer）、删 2:15 含混句；meanPsm 全部文档与栈内 label/prompt 改 aggregate 口径（sum(P)/sum(A)） | R6.5 R10.6 | video-script 含 "Who is this for"；全库无 "average price per square metre" 残留；README 注明公式 | [x] |
 | T69 | 门禁加固：trademark-claims 扩扫两页 chrome + 烘焙渲染 markdown（原始 payload 指称性豁免、NOTICE 须声明）；新增 share-surface 检查项 | R7.5 R10.3 | 默认档 15/15 exit 0；故意把商标写进渲染 markdown → exit 1 | [x] |
+
+## 增益迭代 · 11-28 第三轮（T70，把口语数字也钉住）
+
+复核发现的新盲点：`suite-counts` 只读数字写法，而视频 VO 是用英文数词念的（"twenty-four properties"、"sixty-nine tasks"）。改 spec/测试/任务数时，视频里的口播会静默漂移，而且录完就无法再改。
+
+| # | 任务 | 需求 | 完成判据 | 状态 |
+|---|---|---|---|---|
+| T70 | `voice-counts` 门禁项：把 VO 里的英文数词还原成整数，逐条比对实测（checks/properties/每次 runs/缺陷数/EARS/tasks/steering）；suite 只跑一次并缓存 | R10.3 R8.3 | 默认档 16/16 exit 0；把 `170 checks` 改 `171` 或 `sixty-nine tasks` 改 `seventy` → 命名 FAIL exit 1 → 字节恢复 → 16/16 | [x] |

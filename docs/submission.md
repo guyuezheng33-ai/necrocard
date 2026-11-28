@@ -68,7 +68,7 @@ Three example stacks ship in the repo, all running for real:
 Kiro was the contract, not the decoration. Before any source file existed we wrote the spec set in
 `.kiro/specs/necrocard/`: **67 EARS requirements** (R1–R10, each with WHEN/SHALL and a priority),
 a design document with data model, DSL grammar, error catalogue and the argument for why the
-architecture is the way it is, and **69 numbered tasks**. Implementation followed that order —
+architecture is the way it is, and **70 numbered tasks**. Implementation followed that order —
 `errors → types → canonical → slug → schema → dsl → stack → engine → adapters → mcp → cli` —
 and `docs/kiro-log.md` records each day's work, including the parts that failed.
 

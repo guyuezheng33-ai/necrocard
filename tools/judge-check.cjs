@@ -122,7 +122,10 @@ check("contrast-pinned", "default", () => {
   return { pass: true, note: `measured accent/paper ${ap.toFixed(2)}:1, ink/paper ${ip.toFixed(2)}:1` };
 });
 
-check("suite-counts", "default", () => {
+/** Run the suite once per gate invocation; both `suite-counts` and `voice-counts` read this. */
+let suiteCache = null;
+function suite() {
+  if (suiteCache) return suiteCache;
   const tmp = path.join(os.tmpdir(), `necrocard-judge-${process.pid}.json`);
   const run = spawnSync("npx", ["vitest", "run", "--reporter=json", `--outputFile=${tmp}`], {
     cwd: root,
@@ -134,17 +137,26 @@ check("suite-counts", "default", () => {
   try {
     report = JSON.parse(fs.readFileSync(tmp, "utf8"));
   } catch {
-    return `vitest produced no JSON report (exit ${run.status})`;
+    suiteCache = { error: `vitest produced no JSON report (exit ${run.status})` };
+    return suiteCache;
   } finally {
     try { fs.unlinkSync(tmp); } catch { /* ignore */ }
-  }
-  if (report.numPassedTests !== report.numTotalTests) {
-    return `suite not green: ${report.numPassedTests}/${report.numTotalTests}`;
   }
   const byKind = { unit: 0, property: 0, integration: 0 };
   for (const file of report.testResults ?? []) {
     const kind = ["unit", "property", "integration"].find((k) => file.name.replace(/\\/g, "/").includes(`/tests/${k}/`));
     if (kind) byKind[kind] += (file.assertionResults ?? []).filter((a) => a.status === "passed").length;
+  }
+  suiteCache = { report, byKind };
+  return suiteCache;
+}
+
+check("suite-counts", "default", () => {
+  const cached = suite();
+  if (cached.error) return cached.error;
+  const { report, byKind } = cached;
+  if (report.numPassedTests !== report.numTotalTests) {
+    return `suite not green: ${report.numPassedTests}/${report.numTotalTests}`;
   }
   const total = report.numPassedTests;
   const sum = byKind.unit + byKind.property + byKind.integration;
@@ -294,6 +306,67 @@ check("submission-urls", "full", () => {
 check("video-endcard", "full", () => {
   if (read("docs/video-script.md").includes("<user>")) return "video end card still has <user> placeholder";
   return true;
+});
+
+/* Word-numbers in the video voice-over are claims too. `suite-counts` reads digits; the VO speaks
+   them ("twenty-four properties", "sixty-nine tasks"), so a count change could drift the recorded
+   audio silently. This check converts the spoken numbers back to integers and compares. */
+const WORD_NUM = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+  sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+function spokenNumber(token) {
+  if (/^\d+$/.test(token)) return Number(token);
+  const parts = token.toLowerCase().split(/[- ]+/);
+  if (parts.length === 1) return WORD_NUM[parts[0]] ?? null;
+  if (parts.length === 2) {
+    const [tens, ones] = [WORD_NUM[parts[0]], WORD_NUM[parts[1]]];
+    if (tens === undefined || ones === undefined || tens < 20 || ones >= 10) return null;
+    return tens + ones;
+  }
+  return null;
+}
+
+check("voice-counts", "default", () => {
+  const vo = read("docs/video-script.md");
+  const propertyCount = [...read("docs/pbt-findings.md").matchAll(/\| P(\d{2}) \|/g)].length;
+  // Every property file pins the same run count; take the first and require agreement.
+  const runsDecls = fs.readdirSync(path.join(root, "tests/property"))
+    .filter((f) => f.endsWith(".test.ts"))
+    .map((f) => read(path.join("tests/property", f)).match(/const NUM_RUNS = (\d+);/)?.[1])
+    .filter(Boolean);
+  if (runsDecls.length === 0) return "no NUM_RUNS constant found in tests/property";
+  if (new Set(runsDecls).size !== 1) return `property files disagree on NUM_RUNS: ${runsDecls.join(", ")}`;
+  const runs = Number(runsDecls[0]);
+
+  const defects = Math.max(...[...read("docs/pbt-findings.md").matchAll(/^## (\d+)\. /gm)].map((m) => Number(m[1])));
+  const ears = new Set([...read(".kiro/specs/necrocard/requirements.md").matchAll(/\*\*(R\d+\.\d+)\*\*/g)].map((m) => m[1])).size;
+  const tasks = Math.max(...[...read(".kiro/specs/necrocard/tasks.md").matchAll(/\bT(\d+)\b/g)].map((m) => Number(m[1])));
+  const steering = fs.readdirSync(path.join(root, ".kiro/steering")).filter((f) => f.endsWith(".md")).length;
+
+  const claims = [
+    ["checks", /([\w-]+)\s+checks\./, suite().report?.numTotalTests ?? null],
+    ["properties", /([\w-]+)\s+of them are\s+properties/, propertyCount],
+    ["runs per property", /([\w-]+)\s+runs\s+each/, runs],
+    ["defects", /([\w-]+)\s+real\s+defects/, defects],
+    ["EARS requirements", /([\w-]+)\s+requirements,/, ears],
+    ["tasks", /([\w-]+)\s+tasks\./, tasks],
+    ["steering docs", /([\w-]+)\s+steering\s+docs/, steering],
+  ];
+  const spoken = {};
+  for (const [label, re, measured] of claims) {
+    const m = vo.match(re);
+    if (!m) return `video VO makes no spoken ${label} claim found by ${re}`;
+    const n = spokenNumber(m[1]);
+    if (n === null) return `video VO says '${m[1]}' for ${label}, which is not a number`;
+    spoken[label] = n;
+    if (measured !== null && measured !== undefined && n !== measured) {
+      return `video VO says ${n} ${label}, repository has ${measured}`;
+    }
+  }
+  return { pass: true, note: `VO numbers match: ${spoken.checks} checks, ${spoken.properties} properties @${runs} runs, ${spoken.defects} defects, ${spoken["EARS requirements"]} requirements, ${spoken.tasks} tasks, ${spoken["steering docs"]} steering docs` };
 });
 
 /* --------------------------------- runner -------------------------------- */

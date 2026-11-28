@@ -196,7 +196,7 @@ docs/          judge Q&A, Kiro usage log, property-test findings
 
 | Requirement | Where |
 | --- | --- |
-| Spec-driven development | `.kiro/specs/necrocard/{requirements,design,tasks}.md` — 67 EARS requirements, design, 69 numbered tasks |
+| Spec-driven development | `.kiro/specs/necrocard/{requirements,design,tasks}.md` — 67 EARS requirements, design, 70 numbered tasks |
 | Steering | `.kiro/steering/{design-system-1bit,mcp-contract,test-policy}.md`, always-on constraints |
 | Task loop | T01–T60 traced to commits and test names in `docs/kiro-log.md` |
 | MCP | `src/mcp/server.ts`, `necrocard serve` — tools **and** resources, over real stdio |
