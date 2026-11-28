@@ -402,6 +402,75 @@ export interface RunOptions {
   /** Run only the sub-graph that feeds this card, then stop. */
   readonly until?: string;
   readonly maxTokens?: number;
+  /**
+   * Replay mode. `fetch`/`compose` cards are served from the record instead of
+   * calling adapters; `map`/`render` cards are recomputed and compared.
+   */
+  readonly replay?: { readonly record: RunRecord };
+}
+
+/** One recorded value that no longer matches the recomputed value. */
+export interface Drift {
+  readonly cardId: string;
+  /** Dotted path into the step, e.g. `outputs.text` or `outputs.rows[0]`. */
+  readonly path: string;
+  readonly recorded: unknown;
+  readonly recomputed: unknown;
+}
+
+export interface ReplayReport {
+  readonly cards: readonly { readonly cardId: string; readonly matched: boolean }[];
+  readonly drifts: readonly Drift[];
+}
+
+const NUMERIC_TOLERANCE = 1e-9;
+
+/** Structural comparison per the replay spec: keys sorted, numbers within 1e-9, strings exact. */
+function diffValue(path: string, recorded: unknown, recomputed: unknown, out: { path: string; recorded: unknown; recomputed: unknown }[]): void {
+  if (typeof recorded === "number" && typeof recomputed === "number") {
+    const bothFinite = Number.isFinite(recorded) && Number.isFinite(recomputed);
+    const equal = bothFinite ? Math.abs(recorded - recomputed) <= NUMERIC_TOLERANCE : Object.is(recorded, recomputed);
+    if (!equal) out.push({ path, recorded, recomputed });
+    return;
+  }
+  if (Array.isArray(recorded) && Array.isArray(recomputed)) {
+    if (recorded.length !== recomputed.length) {
+      out.push({ path, recorded, recomputed });
+      return;
+    }
+    for (let i = 0; i < recorded.length; i += 1) diffValue(`${path}[${i}]`, recorded[i], recomputed[i], out);
+    return;
+  }
+  const recObj = recorded !== null && typeof recorded === "object" && !Array.isArray(recorded);
+  const newObj = recomputed !== null && typeof recomputed === "object" && !Array.isArray(recomputed);
+  if (recObj && newObj) {
+    const a = recorded as Record<string, unknown>;
+    const b = recomputed as Record<string, unknown>;
+    const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
+    for (const key of keys) {
+      const hasA = Object.prototype.hasOwnProperty.call(a, key);
+      const hasB = Object.prototype.hasOwnProperty.call(b, key);
+      // A missing key and a key present with null are different.
+      if (hasA !== hasB) {
+        out.push({ path: `${path}.${key}`, recorded: hasA ? a[key] : undefined, recomputed: hasB ? b[key] : undefined });
+        continue;
+      }
+      diffValue(`${path}.${key}`, a[key], b[key], out);
+    }
+    return;
+  }
+  if (recObj !== newObj || Array.isArray(recorded) !== Array.isArray(recomputed)) {
+    out.push({ path, recorded, recomputed });
+    return;
+  }
+  if (recorded !== recomputed) out.push({ path, recorded, recomputed });
+}
+
+/** Pure drift between a recorded step's outputs and recomputed outputs for one card. */
+export function compareSteps(cardId: string, recorded: RunStep | undefined, recomputedOutputs: Record<string, unknown>): Drift[] {
+  const out: { path: string; recorded: unknown; recomputed: unknown }[] = [];
+  diffValue("outputs", recorded?.outputs ?? {}, recomputedOutputs, out);
+  return out.map((d) => ({ cardId, path: d.path, recorded: d.recorded, recomputed: d.recomputed }));
 }
 
 export async function runStack(
@@ -429,6 +498,9 @@ export async function runStack(
   let model: string | undefined;
   const t0 = Date.now();
 
+  const replayRecord = options.replay?.record;
+  const recordedById = replayRecord ? new Map(replayRecord.steps.map((s) => [s.cardId, s])) : undefined;
+
   for (const cardId of ordered.value) {
     const card = byId.get(cardId);
     if (!card) return fail("E_NOT_FOUND", `card '${cardId}' disappeared from the stack`);
@@ -451,6 +523,33 @@ export async function runStack(
     if (upstreamFailed !== undefined) {
       steps.push({ cardId, status: "skipped", ms: 0, code: "E_MISSING_INPUT", message: `upstream '${upstreamFailed}' failed` });
       failedCards.add(cardId);
+      continue;
+    }
+
+    // Replay mode: fetch/compose cards are served from the record, never from an adapter.
+    if (recordedById && (card.kind === "fetch" || card.kind === "compose")) {
+      const recorded = recordedById.get(cardId);
+      if (!recorded || recorded.status !== "ok") {
+        // The original run failed or skipped here; stop at the same point and skip downstream.
+        steps.push(
+          recorded
+            ? { ...recorded, ms: 0 }
+            : { cardId, status: "skipped", ms: 0, code: "E_UPSTREAM", message: `no recorded step for '${cardId}'` },
+        );
+        failedCards.add(cardId);
+        continue;
+      }
+      const servedOutputs = recorded.outputs ?? {};
+      outputsByCard.set(cardId, servedOutputs);
+      if (card.kind === "compose") model = replayRecord?.model ?? model;
+      steps.push({
+        cardId,
+        status: "ok",
+        ms: 0,
+        outputs: servedOutputs,
+        ...(recorded.source === undefined ? {} : { source: recorded.source }),
+        ...(recorded.tokens === undefined ? {} : { tokens: recorded.tokens }),
+      });
       continue;
     }
 
@@ -522,6 +621,36 @@ export async function runStack(
     ...(model === undefined ? {} : { model }),
   };
   return ok(record);
+}
+
+/**
+ * Re-execute an archived run with IO and the model served from the record, recompute the pure
+ * cards (`map`/`render`) and report per-card drift. Never touches the network.
+ */
+export async function replayRun(
+  stack: Stack,
+  record: RunRecord,
+  adapters: Adapters,
+): Promise<Result<{ record: RunRecord; report: ReplayReport }>> {
+  const replayed = await runStack(stack, record.args, adapters, { replay: { record } });
+  if (!replayed.ok) return replayed;
+
+  const recordedById = new Map(record.steps.map((s) => [s.cardId, s]));
+  const byId = new Map(stack.cards.map((c) => [c.id, c]));
+  const cards: { cardId: string; matched: boolean }[] = [];
+  const drifts: Drift[] = [];
+  for (const step of replayed.value.steps) {
+    const card = byId.get(step.cardId);
+    // Only map/render cards are recomputed; fetch/compose are served, so they match by construction.
+    if (card && (card.kind === "map" || card.kind === "render") && step.status === "ok") {
+      const cardDrifts = compareSteps(step.cardId, recordedById.get(step.cardId), step.outputs ?? {});
+      drifts.push(...cardDrifts);
+      cards.push({ cardId: step.cardId, matched: cardDrifts.length === 0 });
+    } else {
+      cards.push({ cardId: step.cardId, matched: true });
+    }
+  }
+  return ok({ record: replayed.value, report: { cards, drifts } });
 }
 
 /** Outputs of the last successful step — the tool result for an MCP call. */

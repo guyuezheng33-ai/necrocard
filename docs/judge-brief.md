@@ -4,7 +4,7 @@ Three commands reproduce everything:
 
 ```bash
 npm install
-npm test                                                        # 103 checks, ~4 s
+npm test                                                        # 110 checks, ~4 s
 npm run demo -- --stack examples/filings-grimoire.stack.json     # live SEC EDGAR, real revenue
 npm run studio                                                   # browser UI, http://127.0.0.1:4173
 ```

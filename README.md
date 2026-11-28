@@ -31,7 +31,7 @@ author a tool; an agent can call it without guessing; a reviewer can read it in 
 
 ```bash
 npm install
-npm test                 # 103 unit / property / integration checks
+npm test                 # 110 unit / property / integration checks
 npm run demo -- --stack examples/filings-grimoire.stack.json      # live SEC EDGAR, real numbers
 npm run demo -- --stack examples/greenhouse-ward.stack.json       # bundled CSV, no network
 ```
@@ -45,6 +45,30 @@ run 6f0c… on greenhouse-ward (73ms, llm=fixture/deterministic)
   ok      prescribe-round       9ms
   ok      print-round           0ms
 ```
+
+## Audit a run
+
+Every run is archived and can be replayed without the network or a model:
+
+```bash
+npm run demo -- --stack examples/greenhouse-ward.stack.json   # prints record: runs/<runId>.json
+npx tsx src/cli.ts replay <runId>                            # re-executes offline, card by card
+```
+
+`replay` serves `fetch` and `compose` outputs from the record, recomputes `map` and `render`, and
+prints one line per card. Anything that differs is named:
+
+```
+replay <runId>  stack=greenhouse-ward  cards=4  llm=recorded
+  ok       read-plot         match
+  ok       find-dry-beds     match
+  ok       prescribe-round   match
+  DRIFT    print-round       outputs.markdown  recorded=## Duty Slop ...  recomputed=## Duty Slip ...
+replay: 1 drift across 4 cards (stack unchanged)
+```
+
+Exit 0 means the record and the engine still agree; exit 1 means something moved. `--json` prints
+the same report as a machine-readable object. See `docs/design-replay.md` for the rules.
 
 ## Use it from an agent (MCP)
 
@@ -136,7 +160,7 @@ rather than a web page. Contrast is ≥ 4.5:1 in all states.
 ## Tests
 
 ```
-103 passed · unit 71 · property 23 · integration 9 (including a real stdio MCP roundtrip)
+110 passed · unit 77 · property 24 · integration 9 (including a real stdio MCP roundtrip)
 ```
 
 Property tests earn their keep: they found six real defects during development — a map card that

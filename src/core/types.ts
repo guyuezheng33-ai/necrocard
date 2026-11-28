@@ -144,6 +144,10 @@ export interface RunStep {
 export interface RunRecord {
   readonly runId: string;
   readonly stackId: string;
+  /** Relative stack path as passed to --stack, recorded so a replay can reload it. */
+  readonly stackFile?: string;
+  /** sha256 of the canonical serialisation of the stack at run time. */
+  readonly stackSha256?: string;
   readonly startedAt: string;
   readonly args: Record<string, unknown>;
   readonly steps: readonly RunStep[];

@@ -1,14 +1,28 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createFileAdapter } from "./adapters/file.js";
 import { createHttpAdapter } from "./adapters/http.js";
 import { createFixtureAdapter, llmFromEnv } from "./adapters/llm.js";
-import { lastOutputs, runStack, type Adapters } from "./core/engine.js";
+import { stringifyCanonical } from "./core/canonical.js";
+import { lastOutputs, replayRun, runStack, type Adapters, type Drift } from "./core/engine.js";
 import { parseStack } from "./core/stack.js";
 import type { Stack } from "./core/types.js";
 import { buildToolList, createNecroServer } from "./mcp/server.js";
+import { loadRun, runsDir, saveRun } from "./run-store.js";
+
+function stackSha(stack: Stack): string {
+  return createHash("sha256").update(stringifyCanonical(stack)).digest("hex");
+}
+
+/** First 40 characters of a value on one line, for the drift report. */
+function snippet(value: unknown): string {
+  const raw = typeof value === "string" ? value : JSON.stringify(value) ?? String(value);
+  const text = raw.replace(/\s+/g, " ").trim();
+  return text.length > 40 ? `${text.slice(0, 40)}...` : text;
+}
 
 function flag(name: string, fallback?: string): string | undefined {
   const idx = process.argv.indexOf(`--${name}`);
@@ -32,12 +46,7 @@ function has(name: string): boolean {
   return process.argv.includes(`--${name}`);
 }
 
-function loadStack(): Stack {
-  const file = flag("stack");
-  if (!file) {
-    console.error("necrocard: --stack <path> is required");
-    process.exit(2);
-  }
+function loadStackFrom(file: string): Stack {
   const absolute = path.resolve(file);
   const parsed = parseStack(readFileSync(absolute, "utf8"));
   if (!parsed.ok) {
@@ -45,6 +54,19 @@ function loadStack(): Stack {
     process.exit(1);
   }
   return parsed.value;
+}
+
+function loadStackWithFile(): { stack: Stack; file: string } {
+  const file = flag("stack");
+  if (!file) {
+    console.error("necrocard: --stack <path> is required");
+    process.exit(2);
+  }
+  return { stack: loadStackFrom(file), file };
+}
+
+function loadStack(): Stack {
+  return loadStackWithFile().stack;
 }
 
 function buildAdapters(rootDir: string, live: boolean): Adapters {
@@ -78,7 +100,7 @@ async function main(): Promise<void> {
   }
 
   if (command === "run") {
-    const stack = loadStack();
+    const { stack, file: stackFile } = loadStackWithFile();
     const adapters = buildAdapters(rootDir, has("live"));
     const args: Record<string, unknown> = {};
     for (const pair of multiFlag("set")) {
@@ -92,19 +114,120 @@ async function main(): Promise<void> {
       args[key] = /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw;
     }
     const card = flag("card");
-    const record = await runStack(stack, args, adapters, card === undefined ? {} : { until: card });
-    if (!record.ok) {
-      console.error(`necrocard: ${record.code}: ${record.message}${record.hint ? ` — ${record.hint}` : ""}`);
+    const result = await runStack(stack, args, adapters, card === undefined ? {} : { until: card });
+    if (!result.ok) {
+      console.error(`necrocard: ${result.code}: ${result.message}${result.hint ? ` — ${result.hint}` : ""}`);
       process.exit(1);
     }
-    console.log(`run ${record.value.runId} on ${record.value.stackId} (${record.value.ms}ms, llm=${adapters.llm.id})`);
-    for (const step of record.value.steps) {
+    const record = { ...result.value, stackFile, stackSha256: stackSha(stack) };
+    console.log(`run ${record.runId} on ${record.stackId} (${record.ms}ms, llm=${adapters.llm.id})`);
+    for (const step of record.steps) {
       const detail = step.status === "ok" ? `${step.ms}ms` : `${step.code ?? "failed"}: ${step.message ?? ""}`;
       console.log(`  ${step.status.padEnd(7)} ${step.cardId.padEnd(20)} ${detail}`);
     }
+    const dir = runsDir(process.env);
+    const saved = saveRun(record, dir);
+    if (!saved.ok) {
+      console.error(`necrocard: ${saved.code}: ${saved.message}${saved.hint ? ` — ${saved.hint}` : ""}`);
+      process.exit(2);
+    }
+    console.log(`record: ${path.relative(rootDir, saved.value).split(path.sep).join("/")}`);
     console.log("");
-    console.log(JSON.stringify(lastOutputs(record.value), null, 2));
-    if (!record.value.ok) process.exitCode = 1;
+    console.log(JSON.stringify(lastOutputs(record), null, 2));
+    if (!record.ok) process.exitCode = 1;
+    return;
+  }
+
+  if (command === "replay") {
+    const runId = process.argv[3];
+    if (!runId || runId.startsWith("--")) {
+      console.error("necrocard: replay needs a run id — necrocard replay <runId> [--json] [--stack <path>]");
+      process.exit(2);
+    }
+    const dir = runsDir(process.env);
+    const loaded = loadRun(runId, dir);
+    if (!loaded.ok) {
+      console.error(`necrocard: ${loaded.code}: ${loaded.message}${loaded.hint ? ` — ${loaded.hint}` : ""}`);
+      process.exit(2);
+    }
+    const record = loaded.value;
+
+    const recordedFile = record.stackFile;
+    const overrideFile = flag("stack");
+    const stackFile =
+      recordedFile && existsSync(path.resolve(recordedFile)) ? recordedFile : overrideFile ?? recordedFile;
+    if (!stackFile || !existsSync(path.resolve(stackFile))) {
+      console.error(`necrocard: E_NOT_FOUND: stack file '${stackFile ?? "(unrecorded)"}' not found — pass --stack <path>`);
+      process.exit(2);
+    }
+    const stack = loadStackFrom(stackFile);
+
+    const newSha = stackSha(stack);
+    const stackChanged = record.stackSha256 !== undefined && record.stackSha256 !== newSha;
+    const asJson = has("json");
+    if (stackChanged && !asJson) {
+      console.log(`stack changed since run: ${(record.stackSha256 as string).slice(0, 12)} -> ${newSha.slice(0, 12)}`);
+    }
+
+    // Replay never touches the network: these adapters throw if a fetch card ever reaches them.
+    const adapters: Adapters = {
+      http: {
+        async request() {
+          throw new Error("replay must not touch the network");
+        },
+      },
+      file: {
+        async read() {
+          throw new Error("replay must not touch the filesystem for fetch cards");
+        },
+      },
+      llm: createFixtureAdapter(),
+    };
+
+    const replayed = await replayRun(stack, record, adapters);
+    if (!replayed.ok) {
+      console.error(`necrocard: ${replayed.code}: ${replayed.message}${replayed.hint ? ` — ${replayed.hint}` : ""}`);
+      process.exit(2);
+    }
+    const { report } = replayed.value;
+    const ok = report.drifts.length === 0;
+
+    if (asJson) {
+      console.log(
+        JSON.stringify(
+          {
+            runId: record.runId,
+            stackId: record.stackId,
+            stackChanged,
+            drifts: report.drifts.map((d: Drift) => ({ cardId: d.cardId, path: d.path, recorded: d.recorded, recomputed: d.recomputed })),
+            ok,
+          },
+          null,
+          2,
+        ),
+      );
+      if (!ok) process.exitCode = 1;
+      return;
+    }
+
+    const llmLabel = "recorded";
+    console.log(`replay ${record.runId}  stack=${record.stackId}  cards=${report.cards.length}  llm=${llmLabel}`);
+    const driftByCard = new Map<string, Drift>();
+    for (const d of report.drifts) if (!driftByCard.has(d.cardId)) driftByCard.set(d.cardId, d);
+    for (const c of report.cards) {
+      const drift = driftByCard.get(c.cardId);
+      if (drift) {
+        console.log(
+          `  DRIFT    ${c.cardId.padEnd(16)}  ${drift.path}  recorded=${snippet(drift.recorded)}  recomputed=${snippet(drift.recomputed)}`,
+        );
+      } else {
+        console.log(`  ok       ${c.cardId.padEnd(16)}  match`);
+      }
+    }
+    const n = report.drifts.length;
+    const stackNote = stackChanged ? "stack changed" : "stack unchanged";
+    console.log(`replay: ${n} drift${n === 1 ? "" : "s"} across ${report.cards.length} cards (${stackNote})`);
+    if (!ok) process.exitCode = 1;
     return;
   }
 
@@ -129,7 +252,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.error("necrocard commands: validate | schema | run | serve | studio   [--stack <path>] [--card <id>] [--set k=v] [--live] [--port <n>]");
+  console.error("necrocard commands: validate | schema | run | replay <runId> | serve | studio   [--stack <path>] [--card <id>] [--set k=v] [--json] [--live] [--port <n>]");
   process.exit(2);
 }
 

@@ -92,6 +92,26 @@ filters, the studio itself, hooks not claimed).
   (`ContextualHookInvoked`, 17:10:41 local). Reproduction note: `PostFileSave` fires on agent
   edits; a human `Ctrl+S` does not trigger it, so a manual save proves nothing.
 
+## 2026-11-28 · D2 — a run record you can replay offline
+
+- The Kiro agent implemented `docs/design-replay.md` in one session (Kiro log
+  `20261128T122328`, `sess_dfb386fa`, first `run_command` approval at 12:42): archive every run to
+  `runs/<runId>.json`, add `necrocard replay <runId>`, and the seven tests the design named. Kiro's
+  log records its own tool approvals and the file saves that followed; I ran the verification
+  afterwards from a separate terminal, which is a test instrument, not authorship.
+- Numbers: `npm run typecheck` 0 errors; `npx vitest run` 110 checks green (77 unit, 24 property,
+  9 integration).
+- Greenhouse run prints `record: runs/<id>.json`; replaying that id with the network and the model
+  switched off reports `0 drifts across 4 cards`, exit 0. Tampering one character inside the record
+  produces exactly one line —
+  `DRIFT print-round outputs.markdown recorded=## Duty Slop … recomputed=## Duty Slip …` — exit 1.
+- Why it belongs in a hackathon submission: "every run is recorded and replayable" stopped being a
+  sentence in a design document and became a command a judge can run on their own machine with the
+  Wi-Fi off. `README.md` gained an "Audit a run" section so the claim is one copy-paste away.
+- Reproduction note for anyone editing this: replay serves `fetch` and `compose` outputs from the
+  record and recomputes `map`/`render`; drift means the *engine* moved, not that the inputs did.
+  Recorded runs live in `runs/`, which is git-ignored — a record is evidence, not source.
+
 ## Still to log (planned, do not claim before it happens)
 
 - `.kiro/agents`: `necrocard-architect` (keeps the spec honest) and `necrocard-judge` (reviews the
