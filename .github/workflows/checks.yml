@@ -1,0 +1,30 @@
+name: checks
+
+# The same gate the release checklist asks a human to run, run on every push: the suite, the type
+# checker, the linter, the claim gate, and the count reconciliation. Nothing here publishes; Pages is
+# a separate workflow so a red check never blocks the app URL.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: node tools/judge-check.cjs
+      # Published numbers are not typed anywhere they matter: this recomputes them from the run and
+      # fails if README, submission, devpost form, judge brief, video script or the recording kit
+      # disagrees with what the suite actually executed.
+      - run: node tools/counts.js --check

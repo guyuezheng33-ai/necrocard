@@ -21,6 +21,17 @@ Real run, nothing mocked: Apple's CIK went in, SEC EDGAR answered, the map card 
 card printed it. 2.06 s end to end — 1.42 s of it inside the model — for 364 tokens, as the endpoint
 reported them. Same stack with the fixture model: 501 ms, no network, no bill.
 
+## TL;DR
+
+- **See it without installing:** open `demo/index.html`. One 1.7 MB file, four stacks and their runs
+  baked in — no network, no server, no build.
+- **Run the suite:** `npm test` → 170 tests across 23 files, all green (about 9 s after a one-off
+  `npm install`; that install measured 66 s on a cold cache here, faster warm).
+- **Run one real stack:** `npm run demo -- --stack examples/resale-scan.stack.json` → six metrics from
+  100 frozen HDB registrations, ending in the data-licence line; 20 ms, no network.
+
+A stranger's first minute, with expected screens and numbers: `docs/FIRST-30-SECONDS.md`.
+
 ## Why this exists
 
 Most "AI tool" builders hand a model a blank cheque: arbitrary code, arbitrary network, arbitrary

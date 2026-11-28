@@ -1,0 +1,59 @@
+1
+00:00:00,000 --> 00:00:06,000
+In 1987, a stack of cards was a program anyone could write.
+
+2
+00:00:06,000 --> 00:00:12,000
+NecroCard is that idea, rebuilt for agents: every card you see is a tool a model can call.
+
+3
+00:00:12,000 --> 00:00:18,500
+Who is this for? A first-time buyer watching Bedok resales, not a developer.
+
+4
+00:00:18,500 --> 00:00:25,000
+A hundred real government registrations, arithmetic only, and the data licence printed right on the page.
+
+5
+00:00:25,000 --> 00:00:37,000
+Four card kinds, no free-form code. This stack pulls a real company's XBRL facts from SEC EDGAR.
+
+6
+00:00:37,000 --> 00:00:50,000
+Revenue, R&D intensity, year-over-year: arithmetic only. The model writes prose, and may only cite the numbers it was given.
+
+7
+00:00:50,000 --> 00:01:01,000
+Every card is also an MCP tool. An agent calls the last card, and the engine runs everything it depends on.
+
+8
+00:01:01,000 --> 00:01:10,000
+Errors come back as a code, a message and a hint — never a stack trace.
+
+9
+00:01:10,000 --> 00:01:25,000
+Every tool also answers as a resource: inputs, outputs, one example call, what it depends on. An agent can read a card before it spends a call on it.
+
+10
+00:01:25,000 --> 00:01:38,000
+Now the interesting part. A wrong CIK is not a crash and not an empty answer.
+
+11
+00:01:38,000 --> 00:01:55,000
+It is a typed failure with a hint, and the run log shows exactly which card stopped the chain.
+
+12
+00:01:55,000 --> 00:02:05,000
+170 checks. Twenty-four of them are properties, sixty runs each, and they found six real defects.
+
+13
+00:02:05,000 --> 00:02:15,000
+Including a map card that could not see its own inputs, and an MCP call that silently dropped an argument. Both fixed and pinned.
+
+14
+00:02:15,000 --> 00:02:30,000
+Kiro's spec and steering files were the contract: sixty-seven requirements, three steering docs, seventy tasks. Where the code and the spec disagreed, section fifteen says which one won.
+
+15
+00:02:30,000 --> 00:02:45,000
+One card is one tool. A stack is a program a person can read, an agent can call, and a reviewer can check. That is the resurrection.

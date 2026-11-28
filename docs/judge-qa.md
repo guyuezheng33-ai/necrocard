@@ -67,6 +67,37 @@
 
 ---
 
+## 六个必被追打的问法（60 字版，每条挂一个可核对锚）
+
+前 12 问是"他会问什么"，这 6 问是"他会拿什么质疑"。每题给一个短答案，后面必须能当场掏出文件或
+跑出命令；掏不出的，就说明那句话本来不该说。
+
+**Q13. 为什么这不是又一个 MCP 玩具？**
+答案：玩具能列工具，跑不动真实数据。这条栈真连 SEC EDGAR，一次请求、四个 ok 行、三个真实比率，同一份运行还能离线回放。
+证据：`npm run demo -- --stack examples/filings-grimoire.stack.json --dry-run` → `revenue $478.83B` · `rndIntensity 9.56%` · `revenueYoY 15.06%`（2026-11-28 实测 963 ms，fetch 占 952 ms）。
+
+**Q14. 为什么 DSL 不给任意 JS？**
+答案：卡里只有闭合管道和十四个全函数，表达式走分词加递归下降，源码里没有 eval；未声明的引用在保存时就拒，不等运行时炸。
+证据：`grep -c "eval(" src/**/*.ts` → **0**；`src/core/dsl.ts` 的 `FUNCS` 表 **14** 项；`tests/unit/dsl.test.ts` 的两个用例 *rejects undeclared references and unknown functions*、*refuses garbage input instead of throwing*。
+
+**Q15. 回放的字节级证据在哪？**
+答案：每次运行写 canonical JSON（键排序、两空格、末换行）并记栈的 sha256；回放用固定时钟与 fixture，逐卡比字节，漂移即报。
+证据：`src/core/canonical.ts` · `src/core/engine.ts` 的 `replayRun`；`npx tsx src/cli.ts replay 1a01049d-5667-4d27-a94e-d6b642d899c1` → `replay: 0 drifts across 4 cards (stack unchanged)`，exit 0。
+
+**Q16. 那六个真缺陷，分别被哪个测试抓的？**
+答案：一个缺陷一个锚，全在仓库里：输入不可见、预算事后才查、路径吞点、CSV 空白、MCP 吞参数、报错不点名字段。
+证据：`docs/pbt-findings.md` 六节，对应 `tests/unit/dsl.test.ts`（*computes all assigns from an input plus vars*）、`tests/unit/stack-engine.test.ts`（*refuses a run that would exceed the token budget*、*handles quotes, embedded commas and CRLF*）、`tests/unit/dsl.test.ts`（*rejects malformed paths*）、`tests/integration/mcp.test.ts`（*rejects an undeclared argument…*、*rejects a wrongly typed argument…*）、`tests/property/render.property.test.ts`（P22 的空白往返）。
+
+**Q17. 和 HyperCard 的法律边界在哪？**
+答案：只借 1987 年的机制——卡等于入参、逻辑、出参、可堆叠；代码、图标、字体、音效、原版 stack 一样没用，仓库里有非关联声明和商标门禁。
+证据：`README.md` 第 8 行非关联声明；`NOTICE` 逐项依赖与数据来源；`node tools/judge-check.cjs` 的 `trademark-claims` 项（把文档里的第三方品牌名改成主张式措辞即 FAIL）。
+
+**Q18. 和同类的 stack / 流程工具差在哪？**
+答案：它们产出给人点的页面或流程；这里产出给 Agent 调的接口——导出的 MCP server 带 inputSchema、resources 与结构化错误，栈本身是可 git 的 JSON。
+证据：`npm run schema:dump -- --stack examples/greenhouse-ward.stack.json` → 4 个 tools（3 张卡 + manifest），每个都带 `additionalProperties:false`；`src/studio/export.ts`；`examples/greenhouse-ward.stack.json`。
+
+---
+
 ## 一句话总纲（回答任何问题的收尾）
 
 > "它不是让人多一个 AI 功能，是让不会写代码的人第一次拥有**给别人（Agent）用的接口**。"

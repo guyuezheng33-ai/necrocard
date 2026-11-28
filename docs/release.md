@@ -136,6 +136,7 @@ node tools/judge-check.cjs --full     # 期望 20/20 PASS, exit 0
 [ ] demo URL 现在能打开，且第一屏就是成品 note
 [ ] node tools/fill-submission.cjs        → 4 行 OK
 [ ] node tools/judge-check.cjs --full     → 20/20 PASS, exit 0
+[ ] node tools/counts.js --check          → OK，170/23 与六处文档一致
 [ ] 仓库 About 显示 MIT；.kiro/ 在树里；仓库 public
 [ ] 视频 Public 可访问；无第三方品牌；无原始 payload
 [ ] Category 三勾；学生信息已填；Testing instructions 已粘
