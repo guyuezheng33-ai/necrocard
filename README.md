@@ -195,7 +195,7 @@ src/adapters/  http (allowlisted), file (sandboxed), llm (OpenAI-compatible + de
 src/mcp/       tool + resource server
 src/cli.ts     validate | schema | run | serve | studio
 src/studio/    1-bit card studio: single-file page + loopback HTTP server
-examples/      filings-grimoire (SEC EDGAR) · greenhouse-ward (CSV) · resale-scan (HDB open data)
+examples/      filings-grimoire (SEC EDGAR) · greenhouse-ward (CSV) · resale-scan (HDB open data) · duty-slip (3-card walkthrough)
 data/          bundled CSVs + provenance (data/README.md)
 tools/         hook guard · provenance fetch · studio smoke · judge:check gate
 .kiro/         specs (requirements/design/tasks) + steering + hooks + agents + settings/mcp.json

@@ -74,9 +74,10 @@ record: (dry run, nothing written)
 prints `record: runs/<runId>.json`, which `npx tsx src/cli.ts replay <runId>` then re-executes with
 no network and a fixed clock.
 
-Two other stacks exist for the same gesture: `greenhouse-ward` (bundled CSV, 17 ms, `dryCount 4`) and
-`filings-grimoire` (live SEC EDGAR, ~1 s, `revenue $478.83B`). Only the last one needs the network, and
-only for its fetch card.
+Three other stacks exist for the same gesture: `greenhouse-ward` (bundled CSV, 17 ms, `dryCount 4`),
+`duty-slip` (three cards, 12 ms, the smallest stack that still prints a page) and `filings-grimoire`
+(live SEC EDGAR, ~1 s, `revenue $478.83B`). Only the last one needs the network, and only for its
+fetch card.
 
 ---
 
