@@ -49,7 +49,7 @@ No exceptions cross the tool boundary, so an agent never sees a stack trace as a
 
 **6. Is the maths trustworthy?**
 `assign` expressions are parsed by a real tokenizer + recursive-descent parser (no `eval`), evaluated
-by total functions, and rounded to four decimals. 23 property tests assert invariants such as
+by total functions, and rounded to four decimals. 24 property tests assert invariants such as
 "a filter can never add rows", "median stays inside min/max", "division by zero is always a value".
 
 **7. Reproducibility?**
@@ -92,7 +92,8 @@ cheap.
 - Don't claim the renderer is a UI framework. It prints cards; it does not lay out arbitrary pages.
 - Don't claim the LLM is optional in general. It is optional *per stack*: a stack with no `compose`
   card never calls a model, which is exactly why the demo can run offline.
-- **Don't claim Kiro features this repository does not contain.** There are spec, steering and
-  task files; there are no hooks, custom agents or powers, because the build machine had no Kiro
-  IDE. `docs/kiro-log.md` and `design.md` §15 say so. A judge who reads them will find the same
-  story the video tells.
+- **Don't claim Kiro features this repository does not contain — and don't undersell the ones it
+  does.** The repo carries spec, steering and task files, three hooks (including a `PreToolUse` gate
+  that blocks manifest writes, with both the block and the allow in `docs/img/kiro-hook-*.png`), and
+  one custom agent scoped to `read`. It has no powers, because none were run. `docs/kiro-log.md`
+  records each surface when it landed; a judge who reads it finds the same story the video tells.

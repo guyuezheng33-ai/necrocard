@@ -65,11 +65,11 @@ and `docs/kiro-log.md` records each day's work, including the parts that failed.
 Three steering files were treated as review criteria, not suggestions: `design-system-1bit.md`
 (three colours, zero radius, 2 px blurless shadows, `steps(4)` motion, contrast ≥ 4.5:1),
 `mcp-contract.md` (naming, argument schema, result envelope, read-only promise) and `test-policy.md`
-(a merge precondition of typecheck + 20 properties + coverage). When code violated a steering file,
+(a merge precondition of typecheck + 24 properties + coverage). When code violated a steering file,
 the code changed. When the *spec* was wrong, the spec changed and the disagreement was written down
 in `design.md` §15 — six entries, each naming which side won and why.
 
-Then the tests. **71 unit**, **23 property** (fast-check, 60 runs each), **9 integration** including
+Then the tests. **120 unit**, **24 property** (fast-check, 60 runs each), **14 integration** including
 a real stdio MCP handshake against a spawned process — 158 checks, all green. Property testing paid
 for itself six times; the two that mattered most:
 
@@ -96,9 +96,12 @@ Both are fixed and pinned by regression tests; all six are written up in `docs/p
   from position, weight and state, not colour. The first card grid was four stretched columns of
   empty paper; the fix was to size the grid from the stack (1/2/3/4 columns, 226 px rows) so a card
   looks like a card.
-- **Honesty about what we did not use.** This machine has no Kiro IDE, so no hooks, custom agents or
-  powers exist in the repo. We did not hand-write plausible-looking JSON for them. `docs/kiro-log.md`
-  lists them under "planned, do not claim before it happens", and `design.md` §15 says so plainly.
+- **Honesty about what we used and what we did not.** The build ran in Kiro: spec, steering and
+  tasks; three hooks (typecheck on save, property tests when the agent stops, and a `PreToolUse`
+  gate that refuses writes to the manifests — the block and the allow are both in
+  `docs/img/kiro-hook-*.png`); one custom agent whose tool list is `read` only, which audited the
+  spec against the suite. No powers: they were never run, so they do not exist here.
+  `docs/kiro-log.md` records each surface on the day it landed.
 
 ## Accomplishments we are proud of
 

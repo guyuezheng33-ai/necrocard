@@ -177,7 +177,7 @@ src/cli.ts     validate | schema | run | serve | studio
 src/studio/    1-bit card studio: single-file page + loopback HTTP server
 examples/      filings-grimoire (SEC EDGAR) · greenhouse-ward (CSV)
 .kiro/         specs (requirements/design/tasks) + steering (design system, MCP contract, test policy)
-tests/         unit · property (23 properties) · integration (in-memory + real stdio MCP)
+tests/         unit · property (24 properties) · integration (in-memory + real stdio MCP)
 docs/          judge Q&A, Kiro usage log, property-test findings
 ```
 
@@ -189,7 +189,7 @@ docs/          judge Q&A, Kiro usage log, property-test findings
 | Steering | `.kiro/steering/{design-system-1bit,mcp-contract,test-policy}.md`, always-on constraints |
 | Task loop | T01–T60 traced to commits and test names in `docs/kiro-log.md` |
 | MCP | `src/mcp/server.ts`, `necrocard serve` — tools **and** resources, over real stdio |
-| Property-based testing | `tests/property/*` (23 properties, 60 runs each), findings in `docs/pbt-findings.md` |
+| Property-based testing | `tests/property/*` (24 properties, 60 runs each), findings in `docs/pbt-findings.md` |
 | CLI + IDE entry points | `necrocard validate/schema/run/serve/studio`, and the same server registered in an MCP client |
 
 Hooks, custom agents and powers are *not* claimed: this project was built in a normal editor with
