@@ -5,11 +5,14 @@
   "type": "module",
   "description": "One card = one MCP tool. A revival of the 1987 card-stack authoring model for the agent era.",
   "license": "MIT",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:pbt": "vitest run tests/property",
     "lint": "eslint src tests",
     "mcp": "tsx src/cli.ts serve",
@@ -25,6 +28,7 @@
   "devDependencies": {
     "@eslint/js": "^9.15.0",
     "@types/node": "^22.10.0",
+    "@vitest/coverage-v8": "^2.1.9",
     "eslint": "^9.15.0",
     "fast-check": "^3.23.1",
     "tsx": "^4.19.2",

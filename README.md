@@ -32,7 +32,7 @@ author a tool; an agent can call it without guessing; a reviewer can read it in 
 
 ```bash
 npm install
-npm test                 # 121 unit / property / integration checks
+npm test                 # 156 unit / property / integration checks
 npm run demo -- --stack examples/filings-grimoire.stack.json      # live SEC EDGAR, real numbers
 npm run demo -- --stack examples/greenhouse-ward.stack.json       # bundled CSV, no network
 ```
@@ -205,8 +205,15 @@ rather than a web page. Contrast is ≥ 4.5:1 in all states.
 ## Tests
 
 ```
-121 passed · unit 85 · property 24 · integration 12 (including a real stdio MCP roundtrip)
+156 passed · unit 120 · property 24 · integration 12 (including a real stdio MCP roundtrip)
+statements 84% · branches 71% · functions 92% (npm run test:coverage, floors enforced)
 ```
+
+Two suites exist for sceptics. `tests/unit/security.test.ts` fires six escape attempts at the one
+card that touches the network — plain http, a suffix look-alike host, loopback and link-local
+addresses, a redirect, an oversized body, a hung upstream — and every one fails closed. And
+`tests/unit/error-catalog.test.ts` proves that each code in the catalogue either fires from a real
+call or is quarantined with a written reason, so a new code cannot be added without a demonstration.
 
 Property tests earn their keep: they found six real defects during development — a map card that
 could not see its own inputs, a DSL call that forced every argument to a number, CSV cells silently

@@ -162,6 +162,36 @@ filters, the studio itself, hooks not claimed).
 - `npx vitest run` 121 checks green (85 unit, 24 property, 12 integration); `npm run typecheck`
   0 errors.
 
+## 2026-11-28 (T-E, T-F, T-G) — the audit work, done outside the IDE
+
+These three tasks are review and test work, not product surface, so they were done outside Kiro on
+purpose and are logged that way. The Kiro-built features remain T-A's data layer and T-D's replay.
+
+- **T-E, error catalogue.** `tests/unit/error-catalog.test.ts` reads `src/core/errors.ts`, then
+  requires every code to be either fired by a real call or quarantined with a written reason. Twenty
+  of the twenty-three fire (parse, schema, too-large stack, duplicate id, cycle, missing link,
+  undeclared output, undeclared reference, missing input, type, divide-by-zero, empty, host denied,
+  upstream, timeout, too large, LLM schema, budget, not found, path). Three are quarantined —
+  `E_RENDER_NOT_SINK` (unreachable: a render card declares no outputs, so `validateLinks` rejects the
+  link first), `E_UNSUPPORTED` (reserved), `E_INTERNAL` (host failures only). Adding a code without
+  one of the two now fails the suite.
+- **T-G, four ways out of the fetch card.** `tests/unit/security.test.ts` fires six: plain http on an
+  allowlisted host, the suffix look-alike `evil-example.com`, loopback/private/link-local hosts even
+  when someone allowlists them, a 302 that would leave the allowlist (the fake transport asserts the
+  request was made once with `redirect: "manual"`), a 4096-byte body against a 64-byte cap, and an
+  upstream that never answers. Every one fails closed with the expected code. The file card is
+  attacked the same way: `data/../package.json`, `./src/cli.ts`, `data/../../etc/passwd`.
+- **T-F, CI and guards.** `.github/workflows/ci.yml` runs `npm ci`, typecheck, `npm run
+  test:coverage`, build. Coverage floors live in `vitest.config.ts`: statements 80, branches 68,
+  functions 90, lines 80; the suite currently reports 84 / 71 / 92 / 84, so the floor is a real
+  floor and not a decoration. `tests/unit/static-guards.test.ts` reads the source and fails if
+  `eval(`, `new Function(`, `node:vm` or `node:child_process` ever appears in `src/`, which is what
+  makes "a map card never needs arbitrary JavaScript" a checked claim rather than a slogan.
+- **T-A leftover.** `examples/duty-slip.stack.json` is the stack built through the author UI in the
+  headless run above (three cards, two links, `rowsTotal 12` under `cli run`), kept in the repo as
+  the artefact that the studio, not a text editor, produced.
+- Counts after this pass: 156 checks green (120 unit, 24 property, 12 integration).
+
 ## Still to log (planned, do not claim before it happens)
 
 - `.kiro/agents`: `necrocard-architect` (keeps the spec honest) and `necrocard-judge` (reviews the

@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "0.1",
+  "id": "duty-slip",
+  "name": "Duty Slip",
+  "tagline": "Read the plot, count the beds, print one line.",
+  "allowHosts": [],
+  "vars": [],
+  "cards": [
+    {
+      "id": "fetch-1",
+      "kind": "fetch",
+      "title": "fetch card",
+      "desc": "What this card does.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "data",
+          "label": "data",
+          "type": "object",
+          "required": true
+        },
+        {
+          "name": "source",
+          "label": "source",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "body": {
+        "method": "GET",
+        "url": "file:data/greenhouse.csv",
+        "responseType": "csv"
+      }
+    },
+    {
+      "id": "map-1",
+      "kind": "map",
+      "title": "map card",
+      "desc": "What this card does.",
+      "inputs": [
+        {
+          "name": "data",
+          "label": "data",
+          "type": "object",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rowsTotal",
+          "label": "rowsTotal",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "body": {
+        "input": "data",
+        "select": {
+          "rows": [
+            {
+              "pick": "rows"
+            }
+          ]
+        },
+        "assign": {
+          "rowsTotal": "count(rows)"
+        }
+      }
+    },
+    {
+      "id": "render-1",
+      "kind": "render",
+      "title": "render card",
+      "desc": "What this card does.",
+      "inputs": [
+        {
+          "name": "rowsTotal",
+          "label": "rowsTotal",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "outputs": [],
+      "body": {
+        "as": "markdown",
+        "title": "Slip",
+        "metrics": [
+          "rowsTotal"
+        ]
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "fetch-1.data",
+      "to": "map-1.data"
+    },
+    {
+      "from": "map-1.rowsTotal",
+      "to": "render-1.rowsTotal"
+    }
+  ]
+}

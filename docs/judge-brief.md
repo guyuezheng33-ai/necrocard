@@ -4,7 +4,8 @@ Three commands reproduce everything:
 
 ```bash
 npm install
-npm test                                                        # 121 checks, ~4 s
+npm test                                                        # 156 checks, ~6 s
+npm run test:coverage                                            # 84% statements, floors enforced
 npm run demo -- --stack examples/filings-grimoire.stack.json     # live SEC EDGAR, real revenue
 npm run studio                                                   # browser UI, http://127.0.0.1:4173
 ```
@@ -34,6 +35,11 @@ stack contains and which card to call first.
 Four kinds only. `fetch` is allowlisted by host, https-only, 15 s timeout, 8 MB cap, no cross-host
 redirects. `map` has no JavaScript at all — a closed pipeline plus sixteen arithmetic functions.
 `compose` output is validated against a JSON schema and retried. `render` cannot feed another card.
+Six escape attempts are filed as tests in `tests/unit/security.test.ts` — plain http on an allowlisted
+host, a suffix look-alike host, loopback/link-local addresses, a 302 pointing inward, an oversized
+body, a hung upstream; each must fail closed. `tests/unit/static-guards.test.ts` reads the source and
+refuses any `eval`, `new Function` or `node:vm`, so the "no arbitrary JavaScript" claim is checked,
+not asserted.
 
 **5. Why is "errors are values" a feature?**
 Because a tool built by a non-developer has to be predictable. Every failure is a `Result` with a
