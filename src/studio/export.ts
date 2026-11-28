@@ -9,11 +9,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cardPage, listStacks, loadStackFile, manifestOf, adaptersFor, runResponse } from "./server.js";
+import { cardPage, listStacks, loadStackFile, manifestOf, adaptersFor, runResponse, pageWithCodec } from "./server.js";
 import type { Stack } from "../core/types.js";
-
-const HERE = fileURLToPath(new URL(".", import.meta.url));
-const PAGE = path.join(HERE, "page.html");
 
 interface BakedCardPage {
   readonly card: string;
@@ -27,6 +24,7 @@ interface Baked {
     readonly note: string;
   };
   readonly stacks: { path: string; id: string; name: string; tagline: string; cards: number }[];
+  readonly sources: Record<string, unknown>;
   readonly manifests: Record<string, Record<string, unknown>>;
   readonly cards: Record<string, BakedCardPage>;
   readonly runs: Record<string, unknown>;
@@ -76,6 +74,7 @@ function shrinkRun(response: unknown): unknown {
 
 async function bake(rootDir: string): Promise<Baked> {
   const stacks = listStacks(rootDir);
+  const sources: Record<string, unknown> = {};
   const manifests: Record<string, Record<string, unknown>> = {};
   const cards: Record<string, BakedCardPage> = {};
   const runs: Record<string, unknown> = {};
@@ -88,6 +87,7 @@ async function bake(rootDir: string): Promise<Baked> {
       errors[entry.path] = { code: "E_SCHEMA", message: `${entry.path} does not validate` };
       continue;
     }
+    sources[entry.path] = stack;
     manifests[entry.path] = manifestOf(stack);
     for (const card of stack.cards) cards[`${entry.path}|${card.id}`] = { card: card.id, markdown: cardPage(stack, card) };
 
@@ -116,6 +116,7 @@ async function bake(rootDir: string): Promise<Baked> {
           : `Static snapshot with ${failed} stack(s) failing to bake — see the error panel.`,
     },
     stacks,
+    sources,
     manifests,
     cards,
     runs,
@@ -125,7 +126,7 @@ async function bake(rootDir: string): Promise<Baked> {
 
 /** The page reads `window.__NC_STATIC__` when present and answers its own API calls from it. */
 function embed(data: Baked): string {
-  const html = readFileSync(PAGE, "utf8");
+  const html = pageWithCodec();
   const marker = "<script>\nconst $ =";
   if (!html.includes(marker)) throw new Error("page.html shape changed: script marker not found");
   const json = JSON.stringify(data).replace(/</g, "\\u003c");

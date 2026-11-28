@@ -315,3 +315,43 @@ Kiro authored the pass.
 - **T66, offline fidelity.** OFL fonts embedded as `@font-face` (see NOTICE §3), `demo:export`
   re-baked with all three stacks, lint cleared. Counts republished everywhere after the suite
   grew 158 → 161 (120 unit + 24 property + 17 integration); tasks 60 → 66.
+
+## 11-28 · 增益迭代第二轮（T67–T69，独立复核之后）
+
+独立复核以新命令重跑了全部公开声明（含反例：改坏配色/计数 → 门禁 exit 1 → 恢复），确认工程底座成立，
+同时指出三项未落地增益与一个门禁盲点。本轮把差额落成代码与测试。与第一轮一样，本批工作在 IDE 外完成，
+如实声明；Kiro 表面（spec/tasks/hook）同步更新。
+
+- **T67, `#s=` URL sharing.** `src/studio/share-codec.cjs` is the single codec source: total
+  functions, base64url over UTF-8, 64 KiB cap aligned with the server's `MAX_BODY`, shape check on
+  decode. The server injects it verbatim into the served page (`pageWithCodec`), `export.ts` injects
+  it into the offline snapshot and bakes `sources` alongside manifests. New routes: `GET /api/source`
+  (raw stack JSON, same `examples/` path guard), `POST /api/manifest` and `POST /api/card-page`
+  (validateDraft first, so a shared stack gets exactly the treatment a draft gets). UI: `Share` in
+  the header, `Share link` in Author, `#s=` routing on load and on `hashchange`; clipboard failure
+  falls back to showing the URL. The offline snapshot loads a share that matches a baked source and
+  otherwise says so plainly with a JSON download — it never pretends to run an unbaked stack.
+  R1.9 added; 6 unit tests (round-trip, UTF-8, alphabet, malformed-as-values, size cap, 200-string
+  fuzz) + 3 integration tests (source route + traversal refusal, codec→server round-trip equality,
+  both surfaces carry the injected codec).
+- **T68, wording and script.** Video 0:12 now opens on the audience (a first-time buyer watching
+  Bedok resales, not a developer); the 2:15 "features this build did not use" sentence is deleted;
+  the checklist says keep raw fetch-payload JSON off camera. `meanPsm` is an **aggregate**
+  (sum of prices ÷ sum of areas = 68,098,644 ÷ 9,182 = 7,416.5371), not the mean of per-flat unit
+  prices (that would be 7,351.3425) — README, judge-brief, submission and every label/prompt inside
+  `resale-scan.stack.json` now say aggregate and show the formula. NOTICE §2 declares raw payload
+  company names as nominative data that never reaches rendered notes.
+- **T69, gate hardening.** `trademark-claims` no longer scans only the video script: it scans both
+  page chromes (the baked data block is separated out), every rendered markdown surface in the
+  snapshot (card pages + render-card outputs), and requires the NOTICE nominative-data declaration;
+  raw fetch payloads stay exempt as data. New `share-surface` check pins the share UI, routes,
+  codec file and a re-baked snapshot. Default tier is now 15 checks; counter-exercise: a trademark
+  written into rendered markdown exits 1.
+- **Corrections to our own first-round claims, accepted from the review.** (1) The second `--full`
+  FAIL is the `<user>` placeholder in `docs/video-script.md`, not a URL — there are 4 placeholders
+  in total, and filling only the 3 URLs yields 15/16, not 16/16. (2) The repository never contained
+  a wrong resource_id; the 404 happened during exploration when we mistyped it, and the committed
+  ID has always resolved. (3) "Zero engine changes" is true only of the attribution mechanism
+  (a defaulted render input); `dsl.ts` and `llm.ts` did change in round one.
+- Counts republished after this pass: **170 = 126 unit + 24 property + 20 integration**; EARS
+  66 → 67 (R1.9); tasks 66 → 69 (T67–T69). Video VO numerals updated to match.

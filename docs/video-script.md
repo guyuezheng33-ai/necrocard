@@ -16,19 +16,20 @@ Cursor movements slow and deliberate; no mouse jitter, no scrolling while talkin
 **VO:** "In 1987, a stack of cards was a program anyone could write. NecroCard is that idea, rebuilt
 for agents: every card you see is a tool a model can call."
 
-## 0:12–0:25 — the problem, said once
+## 0:12–0:25 — who it is for, said once
 
-**Screen:** cut to `README.md` in the editor, scroll to the four-kind table, stop.
+**Screen:** `demo/index.html`, switch the stack selector to **Resale Scan**, the printed screening
+note visible; cursor rests on the attribution line at the bottom.
 
-**VO:** "Agent tooling usually hands a model arbitrary code and arbitrary network. Four card kinds,
-no free-form code, and every function total — that is the whole constraint."
+**VO:** "Who is this for? A first-time buyer watching Bedok resales, not a developer. A hundred
+real government registrations, arithmetic only, and the data licence printed right on the page."
 
 ## 0:25–0:50 — a stack, run for real against live data
 
 **Screen:** terminal, `npm run demo -- --stack examples/filings-grimoire.stack.json`, wait for the
 four `ok` lines and the printed memo.
 
-**VO:** "This stack pulls a real company's XBRL facts from SEC EDGAR. Fetch card: a real request. Map card:
+**VO:** "Four card kinds, no free-form code. This stack pulls a real company's XBRL facts from SEC EDGAR. Fetch card: a real request. Map card:
 revenue, R&D intensity, year-over-year — arithmetic only, no model. Compose card: the one place a
 model writes prose, and it may only cite the numbers it was given. Render card: the page."
 
@@ -65,7 +66,7 @@ failure with a hint, and the run log shows exactly which card stopped the chain.
 
 **Screen:** terminal, `npm test`, let the property-test block scroll past, then stop on the summary.
 
-**VO:** "161 checks. Twenty-four of them are properties, sixty runs each, and they found six real
+**VO:** "170 checks. Twenty-four of them are properties, sixty runs each, and they found six real
 defects — including a map card that could not see its own inputs and an MCP call that silently
 dropped an argument. Both are fixed and pinned."
 
@@ -74,9 +75,8 @@ dropped an argument. Both are fixed and pinned."
 **Screen:** editor, `.kiro/specs/necrocard/requirements.md` (R1–R10 visible), then
 `.kiro/steering/design-system-1bit.md`, then `design.md` §15.
 
-**VO:** "Kiro's spec and steering files were the contract: sixty-six requirements, three steering
-docs, sixty-six tasks. Where the code and the spec disagreed, section fifteen says which one won —
-including the Kiro features this build did not use."
+**VO:** "Kiro's spec and steering files were the contract: sixty-seven requirements, three steering
+docs, sixty-nine tasks. Where the code and the spec disagreed, section fifteen says which one won."
 
 ## 2:30–2:45 — close
 
@@ -96,6 +96,7 @@ reviewer can check. That is the resurrection."
 3. Have the studio already running before recording starts (`npx tsx src/cli.ts studio`).
 4. Record system audio only if you speak live; otherwise mute and add VO in post. No music.
 5. Frame must contain no third-party wordmark, no OS wallpaper with a logo, no browser tabs
-   with third-party brands.
+   with third-party brands. Keep raw fetch-payload JSON off camera: show the rendered note,
+   not the data panel.
 6. Export at 1080p, upload as **public**, confirm it plays logged out before pasting the link.
 7. Re-watch at 1× with the sound off: every spoken number must appear on screen.

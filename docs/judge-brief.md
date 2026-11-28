@@ -4,7 +4,7 @@ Three commands reproduce everything:
 
 ```bash
 npm install
-npm test                                                        # 161 checks, ~6 s
+npm test                                                        # 170 checks, ~6 s
 npm run test:coverage                                            # 84% statements, floors enforced
 npm run demo -- --stack examples/filings-grimoire.stack.json     # live SEC EDGAR, real revenue
 npm run demo -- --stack examples/resale-scan.stack.json          # frozen HDB open-data slice, offline
@@ -64,10 +64,11 @@ fixed clock and fixture model the same inputs produce identical step outputs —
 `examples/greenhouse-ward` reads a bundled CSV of 12 beds and prescribes an irrigation round.
 `examples/resale-scan` reads a frozen data.gov.sg slice of the 100 most recent Bedok HDB resale
 registrations (Nov 2026, Singapore ODL v1.0, attribution printed on the page) and computes median
-S$541,944, S$7,416.54/sqm and a 54-deal within-budget count — each pinned by an integration test.
+S$541,944, an aggregate S$7,416.54/sqm (sum of prices ÷ sum of areas) and a 54-deal within-budget
+count — each pinned by an integration test.
 
 **9. How was Kiro actually used?**
-Spec first: 66 EARS requirements → design → 66 tasks, all in `.kiro/specs/necrocard/`. Three steering
+Spec first: 67 EARS requirements → design → 69 tasks, all in `.kiro/specs/necrocard/`. Three steering
 documents (design system, MCP contract, test policy) were constraints the code had to satisfy, not
 decoration. The MCP server is built with the official SDK and tested over real stdio. Property tests
 were run continuously; their findings are in `docs/pbt-findings.md`, including the six defects they
@@ -81,7 +82,9 @@ disagreeing.
 
 **10. Does it hold up as a product?**
 Three complete stacks ship and run: financial filings → analyst note, sensor CSV → duty slip, and
-a frozen HDB resale slice → buyer's screening note. All finish in under a second locally. Adding a card is one JSON object; adding a stack is one file.
+a frozen HDB resale slice → buyer's screening note. All finish in under a second locally. Adding a card is one JSON object; adding a stack is one file; sharing a stack is one URL — `#s=` carries the
+whole JSON in the fragment, the live studio validates it server-side on open, and the offline
+snapshot loads baked shares and honestly declines the rest.
 
 **11. Where does the design rule come from?**
 1-bit was a hardware constraint that became a discipline: three colours, zero radius, 2 px shadows

@@ -45,6 +45,11 @@ what it depends on. Calling the last card runs the whole chain, so an agent can 
 instead of orchestrating four calls. Errors come back as `{code, message, hint, card}` — never as a
 stack trace.
 
+A stack also fits in a link. `Share` encodes the whole JSON into `#s=<base64url>` in the URL
+fragment — no upload, no account — and the live studio validates it server-side before rendering
+or running it. The offline snapshot loads baked shares and honestly declines the rest with a JSON
+download. One codec file serves the browser and the test suite alike.
+
 Three example stacks ship in the repo, all running for real:
 
 - `filings-grimoire`: pulls Apple's XBRL facts from SEC EDGAR, computes revenue, R&D intensity and
@@ -53,16 +58,17 @@ Three example stacks ship in the repo, all running for real:
 - `greenhouse-ward`: a 12-bed greenhouse CSV where four beds are below the moisture threshold; the
   stack names the dry beds and prints tonight's watering round.
 - `resale-scan`: a frozen data.gov.sg slice of the 100 most recent Bedok HDB resale registrations
-  (Nov 2026, Singapore ODL v1.0). The map card computes median **S$541,944**, **S$7,416.54/sqm**,
-  four-room share **38 %** and **54** deals within a S$600k budget; the licence attribution is
+  (Nov 2026, Singapore ODL v1.0). The map card computes median **S$541,944**, an aggregate
+  **S$7,416.54/sqm** (total prices ÷ total area), four-room share **38 %** and **54** deals within
+  a S$600k budget; the licence attribution is
   printed on the rendered page, and the provenance query is re-runnable via `tools/fetch-hdb-slice.cjs`.
 
 ## How we built it (and how Kiro was used)
 
 Kiro was the contract, not the decoration. Before any source file existed we wrote the spec set in
-`.kiro/specs/necrocard/`: **66 EARS requirements** (R1–R10, each with WHEN/SHALL and a priority),
+`.kiro/specs/necrocard/`: **67 EARS requirements** (R1–R10, each with WHEN/SHALL and a priority),
 a design document with data model, DSL grammar, error catalogue and the argument for why the
-architecture is the way it is, and **66 numbered tasks**. Implementation followed that order —
+architecture is the way it is, and **69 numbered tasks**. Implementation followed that order —
 `errors → types → canonical → slug → schema → dsl → stack → engine → adapters → mcp → cli` —
 and `docs/kiro-log.md` records each day's work, including the parts that failed.
 
@@ -73,8 +79,8 @@ Three steering files were treated as review criteria, not suggestions: `design-s
 the code changed. When the *spec* was wrong, the spec changed and the disagreement was written down
 in `design.md` §15 — six entries, each naming which side won and why.
 
-Then the tests. **120 unit**, **24 property** (fast-check, 60 runs each), **17 integration** including
-a real stdio MCP handshake against a spawned process — 161 checks, all green. Property testing paid
+Then the tests. **126 unit**, **24 property** (fast-check, 60 runs each), **20 integration** including
+a real stdio MCP handshake against a spawned process — 170 checks, all green. Property testing paid
 for itself six times; the two that mattered most:
 
 1. A map card could not see its own inputs at runtime, even though the validator said it could. Any
@@ -112,10 +118,12 @@ Both are fixed and pinned by regression tests; all six are written up in `docs/p
 
 - A tool-authoring format a non-developer can read in one sitting, where correctness is a static
   claim (total functions, declared links, validated outputs) rather than a hope.
-- 161 automated checks, a real stdio MCP roundtrip, and three stacks that produce real numbers from
+- 170 automated checks, a real stdio MCP roundtrip, and three stacks that produce real numbers from
   real data.
 - A UI that can be opened three ways — live server, offline snapshot, or nothing but a browser —
   all showing the same recorded run.
+- A stack that travels as a URL fragment: `#s=` sharing with server-side validation on open, and an
+  offline snapshot that never pretends to run a stack it did not bake.
 - The whole thing runs with no API key: the fixture model is deterministic, so a judge can reproduce
   every screenshot byte for byte.
 
@@ -132,8 +140,8 @@ assumption is the bug.
 - Host the offline snapshot at a public URL for the judging window; the MCP client config already
   ships in `.kiro/settings/mcp.json`, so registering the server in Kiro is a copy, not a setup.
 - A third card kind for joins, still without free-form code.
-- Stacks as shareable files with a signature, so a stack you receive can be verified before it
-  touches your data.
+- Stack signatures, so a stack you receive can be verified before it touches your data. The `#s=`
+  share link itself already ships; trust, not transport, is what remains.
 
 ## Built with
 

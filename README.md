@@ -32,7 +32,7 @@ author a tool; an agent can call it without guessing; a reviewer can read it in 
 
 ```bash
 npm install
-npm test                 # 161 unit / property / integration checks
+npm test                 # 170 unit / property / integration checks
 npm run demo -- --stack examples/filings-grimoire.stack.json      # live SEC EDGAR, real numbers
 npm run demo -- --stack examples/greenhouse-ward.stack.json       # bundled CSV, no network
 npm run demo -- --stack examples/resale-scan.stack.json           # frozen HDB resale slice, no network
@@ -142,6 +142,13 @@ section, and 300 ms later the banner either says `N cards · M tools` or names t
 `E_LINK_MISSING` comes with a hint, and the offending link row turns accent. `Run` executes the
 draft without writing to disk; `Download` gives you the `stack.json` the CLI will accept.
 
+`Share` puts the whole stack in a URL: `#s=<base64url>` carries the JSON in the fragment, so nothing
+is uploaded and no account is needed. Opening the link in the live studio validates the stack
+server-side, then renders and runs it like any example; the offline snapshot loads a shared stack
+that matches a baked one, and for anything else says so plainly and offers the JSON download. The
+codec is one file (`src/studio/share-codec.cjs`) injected into both surfaces and run by the unit
+tests, so the browser and the suite cannot disagree.
+
 **No install at all:** open `demo/index.html` in a browser. It is the same page with the runs baked
 in — every stack executed for real when it was generated, inputs then frozen, and the page says so
 in the footer. Regenerate with `npm run demo:export`.
@@ -189,7 +196,7 @@ docs/          judge Q&A, Kiro usage log, property-test findings
 
 | Requirement | Where |
 | --- | --- |
-| Spec-driven development | `.kiro/specs/necrocard/{requirements,design,tasks}.md` — 66 EARS requirements, design, 66 numbered tasks |
+| Spec-driven development | `.kiro/specs/necrocard/{requirements,design,tasks}.md` — 67 EARS requirements, design, 69 numbered tasks |
 | Steering | `.kiro/steering/{design-system-1bit,mcp-contract,test-policy}.md`, always-on constraints |
 | Task loop | T01–T60 traced to commits and test names in `docs/kiro-log.md` |
 | MCP | `src/mcp/server.ts`, `necrocard serve` — tools **and** resources, over real stdio |
@@ -215,7 +222,7 @@ ink on paper 17.3:1; the floor is enforced by `npm run judge:check`).
 ## Tests
 
 ```
-161 passed · unit 120 · property 24 · integration 17 (including a real stdio MCP roundtrip)
+170 passed · unit 126 · property 24 · integration 20 (including a real stdio MCP roundtrip)
 statements 84% · branches 71% · functions 92% (npm run test:coverage, floors enforced)
 ```
 
@@ -234,8 +241,9 @@ regression tests. Details in `docs/pbt-findings.md`.
 ## Data
 
 `resale-scan` runs on a frozen public open-data slice: the 100 most recent registered HDB resale
-transactions in Bedok (Nov 2026), projected from data.gov.sg. Median **S$541,944**, average
-**S$7,416.54/sqm**, four-room share **38%**, **54** deals within a S$600k budget — all computed by
+transactions in Bedok (Nov 2026), projected from data.gov.sg. Median **S$541,944**, aggregate
+**S$7,416.54/sqm** (total prices ÷ total floor area, not the mean of per-flat unit prices),
+four-room share **38%**, **54** deals within a S$600k budget — all computed by
 the map card, hand-checked, and pinned by integration tests. The provenance query and regeneration
 command live in `data/README.md` and `tools/fetch-hdb-slice.cjs`.
 

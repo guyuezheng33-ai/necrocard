@@ -24,6 +24,8 @@ Priority: **P0** = 不上就别提交；**P1** = 有则加分；**P2** = 只在 
 
 **R1.8** [P2] THE SYSTEM SHALL 提供 3 个内置栈模板，可在 30 秒内 fork 成自己的栈。
 
+**R1.9** [P1] WHEN 用户点击 Share，THE SYSTEM SHALL 生成一条 `#s=<base64url>` 链接，把整个 stack JSON 携带在 URL 片段中；打开该链接时，live studio 经服务端校验后渲染并可运行该栈，离线快照对已烘焙栈直接加载、对未烘焙栈诚实说明并提供 JSON 下载；编解码必须是全函数（错误是值），且浏览器与测试运行同一份 codec 源文件。
+
 ## R2 栈格式与版本化
 
 **R2.1** [P0] THE SYSTEM SHALL 使用 `schemaVersion: "0.1"` 的单文件 JSON 表述一个 stack，且该文件即是唯一事实来源（无隐藏数据库）。

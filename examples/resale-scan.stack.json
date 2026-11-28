@@ -58,7 +58,7 @@
     {
       "id": "scan-market",
       "title": "Scan the Market",
-      "desc": "Median price, price per square metre, four-room share and the within-budget count. Arithmetic only, no model.",
+      "desc": "Median price, aggregate price per square metre (total prices ÷ total area), four-room share and the within-budget count. Arithmetic only, no model.",
       "kind": "map",
       "inputs": [
         {
@@ -89,7 +89,7 @@
         },
         {
           "name": "meanPsm",
-          "label": "Average SGD per sqm",
+          "label": "Aggregate SGD per sqm",
           "type": "number",
           "required": true
         },
@@ -226,7 +226,7 @@
         },
         {
           "name": "meanPsm",
-          "label": "Average SGD per sqm",
+          "label": "Aggregate SGD per sqm",
           "type": "number",
           "required": true
         },
@@ -281,7 +281,7 @@
         }
       ],
       "body": {
-        "prompt": "You are a cautious property analyst. In the latest {{txCount}} registered HDB resale transactions in Bedok (a one-month slice, prices in SGD), the median price is {{medianPrice}}, the average price per square metre is {{meanPsm}}, four-room flats are {{fourShare}}% of deals, and {{affordableCount}} deals closed at or below a budget of {{budget}}. Write a 60-word reading of this slice, 2-3 signals a buyer should watch, and one verdict from [screen-further, watch, pass]. Cite only these numbers. This is a screening aid, not a valuation.",
+        "prompt": "You are a cautious property analyst. In the latest {{txCount}} registered HDB resale transactions in Bedok (a one-month slice, prices in SGD), the median price is {{medianPrice}}, the aggregate price per square metre (total prices over total floor area) is {{meanPsm}}, four-room flats are {{fourShare}}% of deals, and {{affordableCount}} deals closed at or below a budget of {{budget}}. Write a 60-word reading of this slice, 2-3 signals a buyer should watch, and one verdict from [screen-further, watch, pass]. Cite only these numbers. This is a screening aid, not a valuation.",
         "outputSchema": {
           "type": "object",
           "properties": {
@@ -368,7 +368,7 @@
         },
         {
           "name": "meanPsm",
-          "label": "Average SGD per sqm",
+          "label": "Aggregate SGD per sqm",
           "type": "number",
           "required": true
         },

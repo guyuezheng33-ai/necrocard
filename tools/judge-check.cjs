@@ -189,12 +189,54 @@ check("data-attribution", "default", () => {
 });
 
 check("trademark-claims", "default", () => {
+  const marks = /\b(Apple|HyperCard|Microsoft|Google|Amazon|Tesla|NVIDIA)\b/i;
   const video = read("docs/video-script.md");
-  if (/\bApple\b/i.test(video)) return "video script names a third-party trademark (video hard rule)";
+  if (marks.test(video)) return "video script names a third-party trademark (video hard rule)";
   const notice = read("NOTICE");
   if (/do not appear in the product UI, the video, or the submission materials/.test(notice)) {
     return "NOTICE claims marks are absent from submission materials, but docs name the company factually";
   }
+  if (!/as nominative data/.test(notice) || !/never in the rendered notes/.test(notice)) {
+    return "NOTICE must declare raw payload company names as nominative data that never reaches rendered notes";
+  }
+  // Page chrome (everything outside the baked data block) must be free of marks.
+  const page = read("src/studio/page.html");
+  if (marks.test(page)) return "src/studio/page.html chrome names a third-party trademark";
+  const demo = read("demo/index.html");
+  const block = demo.match(/<script>window\.__NC_STATIC__ = ([\s\S]*?);<\/script>/);
+  if (!block) return "demo/index.html has no baked data block to separate chrome from data";
+  if (marks.test(demo.replace(block[0], ""))) return "demo/index.html chrome names a third-party trademark";
+  // Rendered surfaces (card pages + render-card markdown) must be clean. Raw fetch payloads are
+  // nominative data — exempt here, declared in NOTICE, and never rendered as the product's copy.
+  let baked;
+  try { baked = JSON.parse(block[1]); } catch { return "baked data block is not valid JSON"; }
+  const rendered = [];
+  for (const v of Object.values(baked.cards ?? {})) if (typeof v?.markdown === "string") rendered.push(v.markdown);
+  for (const run of Object.values(baked.runs ?? {})) {
+    for (const step of run?.record?.steps ?? []) {
+      if (typeof step?.outputs?.markdown === "string") rendered.push(step.outputs.markdown);
+    }
+  }
+  for (const md of rendered) {
+    const hit = md.match(marks);
+    if (hit) return `rendered markdown in the offline snapshot names '${hit[0]}' — marks must stay out of rendered surfaces`;
+  }
+  return { pass: true, note: `video, both page chromes and ${rendered.length} rendered markdown surfaces clean; raw payloads declared nominative in NOTICE` };
+});
+
+check("share-surface", "default", () => {
+  const page = read("src/studio/page.html");
+  for (const needle of ['id="shareBtn"', "#s=", "__SHARE_CODEC__", "ncShareEncode", "hashchange"]) {
+    if (!page.includes(needle)) return `page.html missing share surface: ${needle}`;
+  }
+  const server = read("src/studio/server.ts");
+  for (const needle of ["/api/source", "/api/manifest", "pageWithCodec"]) {
+    if (!server.includes(needle)) return `server.ts missing share route: ${needle}`;
+  }
+  if (!exists("src/studio/share-codec.cjs")) return "src/studio/share-codec.cjs missing";
+  const demo = read("demo/index.html");
+  if (!demo.includes("function ncShareEncode")) return "offline snapshot baked without the share codec; run npm run demo:export";
+  if (!demo.includes('"sources"')) return "offline snapshot carries no stack sources for share links; run npm run demo:export";
   return true;
 });
 

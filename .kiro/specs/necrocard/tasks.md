@@ -1,4 +1,4 @@
-# Tasks — NecroCard（D0–D8 + 增益迭代，66 项）
+# Tasks — NecroCard（D0–D8 + 增益迭代，69 项）
 
 勾选规则：**只有"完成判据"能当场演示或可被一条命令验证时才能打勾。** 估时按"专注工时"，不含环境折腾。
 
@@ -131,3 +131,13 @@
 | T64 | `resale-scan` 集成测试 ×3：基准数字、预算变体（以原始 CSV 为独立 oracle）、署名上页 | R6.5 R10.5 | `npx vitest run tests/integration/resale-scan.test.ts` 3 绿 | [x] |
 | T65 | `judge:check` 门禁入仓：`tools/judge-check.cjs` + package script + 挂进 `pbt-on-stop` hook；`.kiro/settings/mcp.json` 落地 | R10.3 R5.1 | 默认档全绿 exit 0；故意改坏一处 → exit 1 | [x] |
 | T66 | 离线字体与快照：OFL 字体内嵌 `@font-face`，`demo:export` 纳入 resale-scan；lint 清零 | R9.1 R8.3 | 断网打开 demo/index.html 字体不回落；`npm run lint` 0 告警 | [x] |
+
+## 增益迭代 · 11-28 第二轮（T67–T69，独立复核后的 1.0 分差额）
+
+复核结论：工程底座成立，差额在一条没做的功能和两句没改的脚本。这一批把差额落成代码与测试，并把复核发现的门禁盲点补上。
+
+| # | 任务 | 需求 | 完成判据 | 状态 |
+|---|---|---|---|---|
+| T67 | `#s=` URL 分享：`share-codec.cjs` 单一来源注入 page 与 demo；server 新增 `/api/source`、`/api/manifest`、`/api/card-page`；快照烘焙 `sources`；Share 按钮 + `hashchange` 路由 | R1.9 | unit 6 + integration 3 绿；`#s=` 链接在 live studio 可渲染可运行，离线快照诚实降级 | [x] |
+| T68 | 视频脚本补受众镜头（0:12 first-time buyer）、删 2:15 含混句；meanPsm 全部文档与栈内 label/prompt 改 aggregate 口径（sum(P)/sum(A)） | R6.5 R10.6 | video-script 含 "Who is this for"；全库无 "average price per square metre" 残留；README 注明公式 | [x] |
+| T69 | 门禁加固：trademark-claims 扩扫两页 chrome + 烘焙渲染 markdown（原始 payload 指称性豁免、NOTICE 须声明）；新增 share-surface 检查项 | R7.5 R10.3 | 默认档 15/15 exit 0；故意把商标写进渲染 markdown → exit 1 | [x] |

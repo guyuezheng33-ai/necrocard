@@ -13,7 +13,17 @@ import type { Card, Stack } from "../core/types.js";
 import type { DraftStack } from "./draft.js";
 
 const PAGE = fileURLToPath(new URL("./page.html", import.meta.url));
+const CODEC = fileURLToPath(new URL("./share-codec.cjs", import.meta.url));
 const MAX_BODY = 64 * 1024;
+const CODEC_MARKER = "<!--__SHARE_CODEC__-->";
+
+/** The page ships with a marker; the share codec is injected verbatim so the browser and the
+ *  unit tests run the exact same code. A missing marker is a build error, not a silent fallback. */
+export function pageWithCodec(): string {
+  const html = readFileSync(PAGE, "utf8");
+  if (!html.includes(CODEC_MARKER)) throw new Error("page.html shape changed: share codec marker not found");
+  return html.replace(CODEC_MARKER, `<script>\n${readFileSync(CODEC, "utf8")}\n</script>`);
+}
 
 export interface StudioOptions {
   readonly rootDir: string;
@@ -188,7 +198,7 @@ export function createStudioServer(options: StudioOptions): Server {
     try {
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-        res.end(readFileSync(PAGE, "utf8"));
+        res.end(pageWithCodec());
         return;
       }
 
@@ -209,6 +219,38 @@ export function createStudioServer(options: StudioOptions): Server {
         const cardId = url.searchParams.get("card") ?? "";
         const card = stack.cards.find((c) => c.id === cardId);
         if (!card) return json(res, 404, { ok: false, code: "E_NOT_FOUND", message: `no card '${cardId}'` });
+        json(res, 200, { card: card.id, markdown: cardPage(stack, card) });
+        return;
+      }
+
+      if (req.method === "GET" && url.pathname === "/api/source") {
+        const file = resolveStackPath(rootDir, url.searchParams.get("path") ?? "");
+        if (!file) return json(res, 400, { ok: false, code: "E_PATH", message: "stack path must be a .json file inside examples/" });
+        const stack = loadStackFile(file);
+        if (!stack) return json(res, 422, { ok: false, code: "E_SCHEMA", message: `${path.basename(file)} does not validate` });
+        json(res, 200, stack);
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/manifest") {
+        const body = (await readBody(req)) as { stack?: unknown };
+        const draft = body.stack as DraftStack | undefined;
+        if (!draft) return json(res, 400, { ok: false, error: { code: "E_SCHEMA", message: "request must include stack" } });
+        const validation = validateDraft(draft);
+        if (!validation.ok) return json(res, 422, { ok: false, error: validation.error });
+        json(res, 200, manifestOf(draft as unknown as Stack));
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/card-page") {
+        const body = (await readBody(req)) as { stack?: unknown; card?: string };
+        const draft = body.stack as DraftStack | undefined;
+        if (!draft) return json(res, 400, { ok: false, error: { code: "E_SCHEMA", message: "request must include stack" } });
+        const validation = validateDraft(draft);
+        if (!validation.ok) return json(res, 422, { ok: false, error: validation.error });
+        const stack = draft as unknown as Stack;
+        const card = stack.cards.find((c) => c.id === body.card);
+        if (!card) return json(res, 404, { ok: false, code: "E_NOT_FOUND", message: `no card '${body.card}'` });
         json(res, 200, { card: card.id, markdown: cardPage(stack, card) });
         return;
       }

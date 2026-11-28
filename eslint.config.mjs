@@ -21,4 +21,15 @@ export default tseslint.config(
       "@typescript-eslint/no-non-null-assertion": "off",
     },
   },
+  {
+    // The share codec is deliberately dual-environment: injected into the browser page and
+    // required by Node tests. Its globals exist in both hosts; catch bindings are unused by design.
+    files: ["src/studio/share-codec.cjs"],
+    languageOptions: {
+      globals: { TextEncoder: "readonly", TextDecoder: "readonly", btoa: "readonly", atob: "readonly", module: "writable" },
+    },
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" }],
+    },
+  },
 );

@@ -13,7 +13,9 @@ NecroCard — NOTICE
    to describe public SEC filings factually (nominative use), under the disclaimer above.
    No original stack files, icons, sounds, fonts or artwork from that era are included or imitated
    pixel-for-pixel. Every drawn element here is generated from three colours by this repository's own
-   CSS.
+   CSS. Raw API payloads embedded in the offline snapshot keep the source's own field values
+   (including company names) as nominative data: they appear only as raw JSON in the output panel,
+   never in the rendered notes or the product's own copy.
 
 3. Fonts
    Silkscreen (display) and IBM Plex Mono (body), both licensed under the SIL Open Font License

@@ -211,6 +211,7 @@
     <button id="modeBtn" class="primary">Author</button>
     <select id="stackSel" aria-label="stack"></select>
     <button id="runAll" class="primary">Run stack</button>
+    <button id="shareBtn">Share</button>
     <div id="status" class="status">idle</div>
   </header>
 
@@ -244,6 +245,7 @@
           <button id="btnRun" class="primary">Run</button>
           <button id="btnDownload">Download</button>
           <button id="btnCopy">Copy path</button>
+          <button id="btnShare">Share link</button>
         </div>
       </div>
     </div>
@@ -257,10 +259,11 @@
     <div class="hint">click a card to run it · cards downstream of it are skipped</div>
   </footer>
 
+<!--__SHARE_CODEC__-->
 <script>
 const $ = (id) => document.getElementById(id);
 const BAKED = window.__NC_STATIC__ || null;
-const state = { stack: null, manifest: null, tab: "output", run: null, card: null, args: {} };
+const state = { stack: null, manifest: null, tab: "output", run: null, card: null, args: {}, shared: null };
 
 function staticGET(url) {
   if (url === "/api/stacks") return { stacks: BAKED.stacks };
@@ -325,6 +328,8 @@ async function loadStacks() {
 
 async function loadStack(path) {
   state.stack = path;
+  state.shared = null;
+  $("runAll").disabled = false;
   state.manifest = await getJSON("/api/stack?path=" + encodeURIComponent(path));
   state.args = {};
   for (const v of state.manifest.vars) if (v.default !== undefined) state.args[v.name] = v.default;
@@ -334,6 +339,85 @@ async function loadStack(path) {
   setStatus("idle", BAKED ? "snapshot" : "ready");
   setPanel();
 }
+
+/* ---- URL sharing: #s=<base64url of the stack JSON>. The codec above is injected verbatim from
+   src/studio/share-codec.cjs — the same file the unit tests run, so browser and suite agree. ---- */
+function shareUrlFor(stackObj) {
+  const enc = ncShareEncode(stackObj);
+  if (!enc.ok) { showError(enc); return null; }
+  return location.href.split("#")[0] + "#s=" + enc.value;
+}
+function showShareFallback(url) {
+  const panel = $("panel"); panel.innerHTML = "";
+  panel.appendChild(el("div", "hint", "clipboard unavailable — copy this link:"));
+  const pre = document.createElement("pre"); pre.textContent = url; panel.appendChild(pre);
+  setStatus("ok", "link ready");
+}
+function copyShare(url) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => setStatus("ok", "link copied"), () => showShareFallback(url));
+  } else { showShareFallback(url); }
+}
+async function currentSource() {
+  if (state.shared) return state.shared;
+  if (BAKED) return (BAKED.sources || {})[state.stack] || null;
+  return await getJSON("/api/source?path=" + encodeURIComponent(state.stack));
+}
+$("shareBtn").addEventListener("click", async () => {
+  const src = await currentSource();
+  if (!src) { setStatus("fail", "E_NOT_FOUND"); return; }
+  const url = shareUrlFor(src);
+  if (url) copyShare(url);
+});
+$("btnShare").addEventListener("click", () => {
+  const clean = JSON.parse(JSON.stringify(auth.draft, (k, v) => k === "uiOrder" ? undefined : v));
+  const url = shareUrlFor(clean);
+  if (url) copyShare(url);
+});
+function renderSharedOffline(stack) {
+  state.shared = stack; state.manifest = null; state.args = {}; state.run = null; state.card = null;
+  $("runAll").disabled = true;
+  const vars = $("vars"); vars.innerHTML = "";
+  vars.appendChild(el("div", "hint", "shared stack · offline snapshot"));
+  const deck = $("deck"); deck.innerHTML = "";
+  const head = el("div", "stack-head");
+  head.appendChild(el("div", "name", stack.name || stack.id));
+  head.appendChild(el("div", "line", (stack.cards || []).length + " cards · carried in the link"));
+  deck.appendChild(head);
+  const note = el("div", "err");
+  note.appendChild(el("b", "", "OFFLINE SNAPSHOT"));
+  note.appendChild(el("div", "", "This offline snapshot runs only the baked stacks. The shared stack travels in full inside the link — download it and open the live studio (npm run studio) to inspect and run it."));
+  const dl = document.createElement("button"); dl.textContent = "Download JSON";
+  dl.addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(stack, null, 2) + "\n"], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = (stack.id || "stack") + ".stack.json"; a.click(); URL.revokeObjectURL(a.href);
+  });
+  note.appendChild(dl);
+  deck.appendChild(note);
+  setPanel(); setStatus("ok", "shared · offline");
+}
+async function loadShared(code) {
+  const dec = ncShareDecode(code);
+  if (!dec.ok) { setStatus("fail", dec.code); showError(dec); return; }
+  const stack = dec.value;
+  if (BAKED) {
+    const sources = BAKED.sources || {};
+    const match = Object.keys(sources).find((p) => sources[p].id === stack.id && JSON.stringify(sources[p]) === JSON.stringify(stack));
+    if (match) { await loadStack(match); setStatus("ok", "shared · baked"); return; }
+    renderSharedOffline(stack);
+    return;
+  }
+  const res = await postJSON("/api/manifest", { stack });
+  if (!res.ok) { const err = res.error || res; setStatus("fail", err.code); showError(err); return; }
+  state.shared = stack; state.manifest = res; state.args = {}; state.run = null; state.card = null;
+  $("runAll").disabled = false;
+  for (const v of res.vars) if (v.default !== undefined) state.args[v.name] = v.default;
+  renderVars(); renderDeck(); setPanel(); setStatus("ok", "shared");
+}
+window.addEventListener("hashchange", () => {
+  if (location.hash.startsWith("#s=")) loadShared(location.hash.slice(3));
+});
 
 function renderVars() {
   const box = $("vars");
@@ -422,12 +506,15 @@ async function runCard(cardId) {
   const deck = $("deck");
   for (const c of deck.querySelectorAll(".card")) c.dataset.state = "";
   setStatus("run", "running " + cardId);
-  const res = await postJSON("/api/run", { path: state.stack, args: state.args, until: cardId });
+  const res = state.shared
+    ? await postJSON("/api/run-draft", { stack: state.shared, args: state.args, until: cardId })
+    : await postJSON("/api/run", { path: state.stack, args: state.args, until: cardId });
   state.card = cardId;
   if (!res.ok) {
-    setStatus("fail", res.code);
+    const err = res.error || res;
+    setStatus("fail", err.code);
     state.run = null;
-    showError(res);
+    showError(err);
     return;
   }
   state.run = res.record;
@@ -442,12 +529,15 @@ async function runAll() {
   const deck = $("deck");
   for (const c of deck.querySelectorAll(".card")) c.dataset.state = "";
   setStatus("run", "running stack");
-  const res = await postJSON("/api/run", { path: state.stack, args: state.args });
+  const res = state.shared
+    ? await postJSON("/api/run-draft", { stack: state.shared, args: state.args })
+    : await postJSON("/api/run", { path: state.stack, args: state.args });
   state.card = null;
   if (!res.ok) {
-    setStatus("fail", res.code);
+    const err = res.error || res;
+    setStatus("fail", err.code);
     state.run = null;
-    showError(res);
+    showError(err);
     return;
   }
   state.run = res.record;
@@ -540,9 +630,13 @@ function setPanel() {
   }
 
   if (state.tab === "page") {
+    if (!state.manifest) { panel.appendChild(el("div", "hint", "no runnable stack loaded")); return; }
     panel.appendChild(el("div", "hint", "loading card page…"));
     const cardId = state.card || (state.manifest.cards[0] && state.manifest.cards[0].id);
-    getJSON("/api/card?path=" + encodeURIComponent(state.stack) + "&card=" + encodeURIComponent(cardId))
+    const pageReq = state.shared
+      ? postJSON("/api/card-page", { stack: state.shared, card: cardId })
+      : getJSON("/api/card?path=" + encodeURIComponent(state.stack) + "&card=" + encodeURIComponent(cardId));
+    pageReq
       .then((data) => { panel.innerHTML = ""; const pre = document.createElement("pre"); pre.textContent = data.markdown; panel.appendChild(pre); })
       .catch(() => { panel.innerHTML = ""; panel.appendChild(el("div", "hint", "no card page")); });
     return;
@@ -1212,7 +1306,9 @@ if (BAKED) {
   }
 }
 
-loadStacks().catch((e) => { setStatus("fail", "offline"); $("panel").textContent = String(e); });
+loadStacks()
+  .then(() => { if (location.hash.startsWith("#s=")) return loadShared(location.hash.slice(3)); })
+  .catch((e) => { setStatus("fail", "offline"); $("panel").textContent = String(e); });
 </script>
 </body>
 </html>
