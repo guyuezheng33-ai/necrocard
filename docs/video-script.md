@@ -85,7 +85,7 @@ docs, seventy tasks. Where the code and the spec disagreed, section fifteen says
 **VO:** "One card is one tool. A stack is a program a person can read, an agent can call, and a
 reviewer can check. That is the resurrection."
 
-**End card (2 s, still):** `NecroCard · MIT · github.com/<user>/necrocard` — no music, no logo sting.
+**End card (2 s, still):** `NecroCard · MIT · github.com/guyuezheng33-ai/necrocard` — no music, no logo sting.
 
 ---
 

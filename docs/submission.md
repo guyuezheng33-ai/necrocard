@@ -156,8 +156,8 @@ Use it as the Devpost thumbnail and the video's first frame if you want a still 
 
 ## Try it out
 
-- Repository: `<GitHub URL>` (MIT, `.kiro/` committed, About shows the licence)
-- Offline snapshot: `<static URL>` — opens in a browser, no install
+- Repository: `https://github.com/guyuezheng33-ai/necrocard` (MIT, `.kiro/` committed, About shows the licence)
+- Offline snapshot: `https://guyuezheng33-ai.github.io/necrocard/` — opens in a browser, no install
 - Locally: `npm install && npm run demo -- --stack examples/greenhouse-ward.stack.json`
 - As an agent tool: `npx tsx src/cli.ts serve --stack examples/filings-grimoire.stack.json`
 - Video: `<YouTube URL>`
