@@ -160,4 +160,4 @@ Use it as the Devpost thumbnail and the video's first frame if you want a still 
 - Offline snapshot: `https://guyuezheng33-ai.github.io/necrocard/` — opens in a browser, no install
 - Locally: `npm install && npm run demo -- --stack examples/greenhouse-ward.stack.json`
 - As an agent tool: `npx tsx src/cli.ts serve --stack examples/filings-grimoire.stack.json`
-- Video: `<YouTube URL>`
+- Video: `https://youtu.be/rBvyLYHmstE`
