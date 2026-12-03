@@ -390,3 +390,13 @@ computed rather than typed.
   (FAIL function-count, names all fourteen), `Eighteen → Seventeen` in the blog and `18/18 → 17/17`
   in the release checklist (both FAIL gate-tiers with the registry values in the message).
 
+### Spec totals at release
+
+The two numbers at the top of this log are D0 numbers, kept as written. Since then the spec grew
+without an entry saying so, which is exactly the drift this log exists to prevent:
+
+- `requirements.md`: 34 → **67** EARS requirements, still ten groups (R1–R10).
+- `tasks.md`: T01–T60 → **T01–T70**, seven tasks added during the gain pass and release hardening.
+- English reading path for the whole spec set: `docs/SPEC-EN.md`.
+
+

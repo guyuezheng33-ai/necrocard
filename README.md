@@ -200,7 +200,7 @@ data/          bundled CSVs + provenance (data/README.md)
 tools/         hook guard · provenance fetch · studio smoke · judge:check gate
 .kiro/         specs (requirements/design/tasks) + steering + hooks + agents + settings/mcp.json
 tests/         unit · property (24 properties) · integration (in-memory + real stdio MCP)
-docs/          judge Q&A, Kiro usage log, property-test findings, release checklist
+docs/          judge Q&A, Kiro usage log, property-test findings, release checklist, English spec page (`docs/SPEC-EN.md`)
 ```
 
 ## Kiro usage (the 20% that is fully controllable)
@@ -209,7 +209,7 @@ docs/          judge Q&A, Kiro usage log, property-test findings, release checkl
 | --- | --- |
 | Spec-driven development | `.kiro/specs/necrocard/{requirements,design,tasks}.md` — 67 EARS requirements, design, 70 numbered tasks |
 | Steering | `.kiro/steering/{design-system-1bit,mcp-contract,test-policy}.md`, always-on constraints |
-| Task loop | T01–T60 traced to commits and test names in `docs/kiro-log.md` |
+| Task loop | T01–T70 traced to commits and test names in `docs/kiro-log.md` |
 | MCP | `src/mcp/server.ts`, `necrocard serve` — tools **and** resources, over real stdio |
 | Property-based testing | `tests/property/*` (24 properties, 60 runs each), findings in `docs/pbt-findings.md` |
 | CLI + IDE entry points | `necrocard validate/schema/run/serve/studio`, and the same server registered in an MCP client |
